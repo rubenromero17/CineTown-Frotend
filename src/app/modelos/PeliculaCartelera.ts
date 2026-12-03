@@ -9,3 +9,4 @@ export interface PeliculaCartelera {
   portada: string;
   generos: Genero[];
 }
+

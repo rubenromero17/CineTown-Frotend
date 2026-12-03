@@ -1,0 +1,228 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a routerLink="/" class="enlace activo">Cartelera</a>
+        <a href="#" class="enlace">Mis compras</a>
+      </nav>
+
+      <button type="button" class="boton-cuenta" aria-label="Acceder a mi cuenta">
+        <ion-icon [icon]="personCircleOutline"></ion-icon>
+        <span>Acceder</span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="contenido-pagina">
+  <main class="principal">
+    <!-- BANNER SUPERIOR -->
+    <section class="banner-cine" aria-label="Banner principal de CineTown">
+      <div class="banner-recorte">
+        <img
+          src="assets/img/bannerCine.jpg"
+          alt="Banner promocional de CineTown"
+          class="imagen-banner" />
+      </div>
+    </section>
+
+    <section class="zona-detalle">
+      <div class="barra-volver">
+        <button type="button" class="boton-volver" (click)="volverACartelera()">
+          <ion-icon [icon]="arrowBackOutline"></ion-icon>
+          <span>Volver a la cartelera</span>
+        </button>
+      </div>
+
+      <!-- CARGA -->
+      <div *ngIf="cargando" class="estado-caja" role="status">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p class="estado-texto">Cargando detalle de la película...</p>
+      </div>
+
+      <!-- ERROR -->
+      <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error" role="alert">
+        <ion-icon [icon]="alertCircleOutline" class="estado-icono"></ion-icon>
+        <p class="estado-texto">{{ errorCarga }}</p>
+        <button type="button" class="boton-amarillo boton-reintentar" (click)="volverACartelera()">
+          Volver a la cartelera
+        </button>
+      </div>
+
+      <!-- CONTENIDO: IZQUIERDA FICHA + TRÁILER | DERECHA PRÓXIMAS SESIONES -->
+      <div *ngIf="!cargando && !errorCarga && pelicula" class="rejilla-detalle-sesiones">
+        <!-- COLUMNA IZQUIERDA -->
+        <div class="columna-izquierda">
+          <h1 class="titulo-seccion">Detalle de Película y Sesiones</h1>
+
+          <article class="ficha-pelicula">
+            <div class="caja-poster">
+              <img
+                [src]="pelicula.portada"
+                [alt]="'Cartel de ' + pelicula.titulo"
+                (error)="onErrorImagen($event)" />
+            </div>
+
+            <div class="datos-ficha">
+              <p class="linea-dato">
+                <span class="etiqueta-amarilla">Título:</span> {{ pelicula.titulo }}
+              </p>
+
+              <div class="bloque-sinopsis">
+                <span class="etiqueta-amarilla">Sinopsis:</span>
+                <p class="texto-sinopsis">{{ pelicula.sinopsis }}</p>
+              </div>
+
+              <p class="linea-dato">
+                <span class="etiqueta-amarilla">Duración:</span> {{ pelicula.duracion }} minutos
+              </p>
+
+              <p class="linea-dato">
+                <span class="etiqueta-amarilla">Clasificación:</span>
+                {{ formatearClasificacion(pelicula.clasificacionEdad) }}
+              </p>
+
+              <p class="linea-dato">
+                <span class="etiqueta-amarilla">Géneros:</span> {{ formatearGeneros(pelicula) }}
+              </p>
+
+              <p class="linea-dato">
+                <span class="etiqueta-amarilla">Año:</span> {{ pelicula.anio }}
+              </p>
+            </div>
+          </article>
+
+          <!-- TRÁILER EN LA PROPIA PÁGINA -->
+          <div class="caja-trailer" *ngIf="urlTrailerSeguro">
+            <div class="cabecera-trailer">
+              <ion-icon [icon]="playCircleOutline"></ion-icon>
+              <h2>Tráiler oficial</h2>
+            </div>
+
+            <div class="marco-video">
+              <iframe
+                [src]="urlTrailerSeguro"
+                [title]="'Tráiler oficial de ' + pelicula.titulo"
+                frameborder="0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowfullscreen>
+              </iframe>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA -->
+        <aside class="columna-derecha" aria-label="Próximas sesiones">
+          <div class="cabecera-sesiones">
+            <h2 class="titulo-sesiones">Próximas Sesiones :</h2>
+
+            <div class="selector-fecha-caja" *ngIf="fechasDisponibles.length > 0">
+              <button
+                type="button"
+                class="flecha-fecha"
+                [disabled]="indiceFechaActual <= 0"
+                (click)="diaAnterior()"
+                aria-label="Día anterior">
+                &#8249;
+              </button>
+
+              <select
+                class="select-fecha"
+                [(ngModel)]="diaSelect"
+                (change)="alCambiarDia()"
+                aria-label="Seleccionar día">
+                <option *ngFor="let d of diasDelMesActivo" [value]="d">{{ d }}</option>
+              </select>
+
+              <select
+                class="select-fecha"
+                [(ngModel)]="mesSelect"
+                (change)="alCambiarMes()"
+                aria-label="Seleccionar mes">
+                <option *ngFor="let m of mesesDisponibles" [value]="m">{{ m }}</option>
+              </select>
+
+              <button
+                type="button"
+                class="flecha-fecha"
+                [disabled]="indiceFechaActual === -1 || indiceFechaActual >= fechasDisponibles.length - 1"
+                (click)="diaSiguiente()"
+                aria-label="Día siguiente">
+                &#8250;
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-sesiones">
+            <p class="mensaje-estado" *ngIf="!pelicula.publicada">
+              Próximo estreno ({{ pelicula.anio }}). Aún no hay sesiones disponibles.
+            </p>
+
+            <ng-container *ngIf="pelicula.publicada">
+              <div *ngIf="cargandoSesiones" class="estado-sesiones-vacio">
+                <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+                <p>Cargando sesiones...</p>
+              </div>
+
+              <div *ngIf="!cargandoSesiones && sesionesPaginadas.length === 0" class="estado-sesiones-vacio">
+                <ion-icon [icon]="filmOutline"></ion-icon>
+                <p>No hay sesiones programadas para esta película.</p>
+              </div>
+
+              <div class="lista-tarjetas-sesion" *ngIf="!cargandoSesiones && sesionesPaginadas.length > 0">
+                <div class="tarjeta-sesion" *ngFor="let sesion of sesionesPaginadas">
+                  <div class="fila-sesion-superior">
+                    <span class="hora-sala">
+                      {{ formatearHora(sesion.horaSesion) }} | Sala {{ sesion.numeroSala ?? 1 }}
+                    </span>
+                    <span class="aforo-sesion">
+                      {{ sesion.asientosDisponibles }}{{ sesion.capacidadSala ? '/' + sesion.capacidadSala : '' }} as.
+                    </span>
+                  </div>
+
+                  <div class="fila-sesion-inferior">
+                    <span class="precio-sesion">
+                      Precio Base: {{ (sesion.precioAplicado ?? sesion.precioBase) | number: '1.2-2' }}€
+                    </span>
+
+                    <button
+                      type="button"
+                      class="boton-amarillo boton-asientos"
+                      [disabled]="sesion.asientosDisponibles <= 0"
+                      (click)="seleccionarAsientos(sesion)">
+                      {{ sesion.asientosDisponibles > 0 ? 'Seleccionar Asientos' : 'Agotada' }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="paginacion-sesiones" *ngIf="sesionesFiltradas.length > 0">
+                <button
+                  type="button"
+                  class="boton-pagina-sesion"
+                  [disabled]="paginaSesiones === 0"
+                  (click)="paginaAnterior()"
+                  aria-label="Sesiones anteriores">
+                  &#8592;
+                </button>
+                <button
+                  type="button"
+                  class="boton-pagina-sesion"
+                  [disabled]="paginaSesiones + 1 >= totalPaginasSesiones"
+                  (click)="paginaSiguiente()"
+                  aria-label="Siguientes sesiones">
+                  &#8594;
+                </button>
+              </div>
+            </ng-container>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</ion-content>

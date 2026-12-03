@@ -32,7 +32,6 @@
     </section>
 
     <section class="zona-cartelera" aria-labelledby="titulo-cartelera">
-      <!-- IZQUIERDA DEL TODO: TÍTULO | DERECHA DEL TODO: PESTAÑAS -->
       <div class="cabecera-cartelera">
         <div class="titulos-cartelera">
           <h2 id="titulo-cartelera" class="titulo-seccion">Nuestra Cartelera</h2>
@@ -64,7 +63,6 @@
         </div>
       </div>
 
-      <!-- BARRA DE BÚSQUEDA Y FILTROS OCUPANDO TODO EL ANCHO -->
       <div class="barra-filtros" role="region" aria-label="Búsqueda y filtros de cartelera">
         <div class="campo-filtro campo-busqueda">
           <label for="buscador-pelicula" class="nombre-filtro">Buscar película</label>
@@ -180,11 +178,12 @@
                     <ng-container *ngIf="pelicula.duracion">{{ pelicula.duracion }} min · </ng-container>{{ formatearGeneros(pelicula) }}
                   </p>
                   <button
-                    type="button"
-                    class="boton-amarillo"
-                    [attr.aria-label]="'Ver más detalles y sesiones de ' + pelicula.titulo">
-                    Ver más
-                  </button>
+                  type="button"
+                  class="boton-amarillo"
+                  (click)="verDetalle(pelicula.id)"
+                  [attr.aria-label]="'Ver más detalles y sesiones de ' + pelicula.titulo">
+                  Ver más
+                </button>
                 </div>
               </article>
             </div>
