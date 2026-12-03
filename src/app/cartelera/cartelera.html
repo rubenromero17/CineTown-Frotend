@@ -1,0 +1,209 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a href="#" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a href="#" class="enlace activo" aria-current="page">Cartelera</a>
+        <a href="#" class="enlace">Mis compras</a>
+      </nav>
+
+      <button type="button" class="boton-cuenta" aria-label="Acceder a mi cuenta">
+        <ion-icon [icon]="personCircleOutline"></ion-icon>
+        <span>Acceder</span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="contenido-pagina">
+  <main class="principal">
+    <!-- BANNER PEGADO DE BORDE A BORDE -->
+    <section class="banner-cine" aria-label="Banner principal de CineTown">
+      <div class="banner-recorte">
+        <img
+          src="assets/img/bannerCine.jpg"
+          alt="Banner promocional de CineTown"
+          class="imagen-banner" />
+      </div>
+    </section>
+
+    <section class="zona-cartelera" aria-labelledby="titulo-cartelera">
+      <!-- IZQUIERDA DEL TODO: TÍTULO | DERECHA DEL TODO: PESTAÑAS -->
+      <div class="cabecera-cartelera">
+        <div class="titulos-cartelera">
+          <h2 id="titulo-cartelera" class="titulo-seccion">Nuestra Cartelera</h2>
+          <p class="subtitulo-seccion">Explora los estrenos y elige tu próxima sesión en SafaReyes</p>
+        </div>
+
+        <div class="grupo-etiquetas" role="group" aria-label="Estado en cartelera">
+          <button
+            type="button"
+            class="etiqueta-filtro"
+            [class.seleccionada]="estadoSeleccionado === 'en-cartelera'"
+            (click)="cambiarEstado('en-cartelera')">
+            En cartelera
+          </button>
+          <button
+            type="button"
+            class="etiqueta-filtro"
+            [class.seleccionada]="estadoSeleccionado === 'proximamente'"
+            (click)="cambiarEstado('proximamente')">
+            Próximamente
+          </button>
+          <button
+            type="button"
+            class="etiqueta-filtro"
+            [class.seleccionada]="estadoSeleccionado === 'todas'"
+            (click)="cambiarEstado('todas')">
+            Todas
+          </button>
+        </div>
+      </div>
+
+      <!-- BARRA DE BÚSQUEDA Y FILTROS OCUPANDO TODO EL ANCHO -->
+      <div class="barra-filtros" role="region" aria-label="Búsqueda y filtros de cartelera">
+        <div class="campo-filtro campo-busqueda">
+          <label for="buscador-pelicula" class="nombre-filtro">Buscar película</label>
+          <div class="envoltorio-buscador">
+            <ion-icon [icon]="searchOutline" class="icono-buscar"></ion-icon>
+            <input
+              id="buscador-pelicula"
+              type="text"
+              class="input-buscador"
+              placeholder="Escribe el título..."
+              [(ngModel)]="textoBusqueda"
+              (input)="reiniciarCarrusel()"
+              aria-label="Buscar película por título" />
+            <button
+              *ngIf="textoBusqueda"
+              type="button"
+              class="boton-limpiar-busqueda"
+              (click)="limpiarBusqueda()"
+              aria-label="Limpiar búsqueda">
+              <ion-icon [icon]="closeCircleOutline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="campo-filtro">
+          <label for="filtro-genero" class="nombre-filtro">Género</label>
+          <select
+            id="filtro-genero"
+            class="desplegable"
+            [(ngModel)]="generoSeleccionado"
+            (change)="reiniciarCarrusel()">
+            <option value="todos">Todos los géneros</option>
+            <option *ngFor="let genero of generosDisponibles" [value]="genero">
+              {{ genero }}
+            </option>
+          </select>
+        </div>
+
+        <div class="campo-filtro">
+          <label for="filtro-edad" class="nombre-filtro">Clasificación</label>
+          <select
+            id="filtro-edad"
+            class="desplegable"
+            [(ngModel)]="edadSeleccionada"
+            (change)="reiniciarCarrusel()">
+            <option value="todas">Todas las edades</option>
+            <option value="TP">TP (Todos los públicos)</option>
+            <option value="7">+7 años</option>
+            <option value="12">+12 años</option>
+            <option value="16">+16 años</option>
+            <option value="18">+18 años</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ESTADOS DE CARGA / ERROR / SIN RESULTADOS -->
+      <div *ngIf="cargando" class="estado-caja" role="status" aria-live="polite">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p class="estado-texto">Cargando películas de la cartelera...</p>
+      </div>
+
+      <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error" role="alert">
+        <ion-icon [icon]="alertCircleOutline" class="estado-icono"></ion-icon>
+        <p class="estado-texto">{{ errorCarga }}</p>
+        <button type="button" class="boton-amarillo boton-reintentar" (click)="cargarCartelera()">
+          Reintentar
+        </button>
+      </div>
+
+      <div *ngIf="!cargando && !errorCarga && totalFiltradas === 0" class="estado-caja" role="status">
+        <ion-icon [icon]="filmOutline" class="estado-icono"></ion-icon>
+        <p class="estado-texto">No hay películas que coincidan con los filtros seleccionados.</p>
+        <button type="button" class="boton-amarillo boton-reintentar" (click)="limpiarFiltros()">
+          Ver todas las películas
+        </button>
+      </div>
+
+      <!-- CARRUSEL CIRCULAR DE 3 PELÍCULAS GRANDES CON FLECHAS A LOS LADOS -->
+      <div *ngIf="!cargando && !errorCarga && totalFiltradas > 0" class="carrusel-bloque">
+        <div class="carrusel-contenedor">
+          <button
+            type="button"
+            class="flecha-carrusel"
+            [disabled]="totalFiltradas <= 3"
+            (click)="anteriorPelicula()"
+            aria-label="Película anterior">
+            &#8592;
+          </button>
+
+          <div class="carrusel-ventana">
+            <div
+              class="carrusel-pista"
+              [style.transform]="transformPista"
+              [style.transition]="transicionPista">
+              <article *ngFor="let pelicula of peliculasCarrusel; let i = index" class="tarjeta-pelicula">
+                <div class="caja-poster">
+                  <img
+                    [src]="pelicula.portada"
+                    [alt]="'Cartel de la película ' + pelicula.titulo"
+                    loading="lazy"
+                    (error)="onErrorImagen($event)" />
+                  <span class="chapa chapa-edad" [class.chapa-tp]="pelicula.clasificacionEdad === 'TP'">
+                    {{ formatearEdad(pelicula.clasificacionEdad) }}
+                  </span>
+                  <span class="chapa chapa-estado" [class.chapa-pronto]="!pelicula.publicada">
+                    {{ pelicula.publicada ? 'En cartelera' : 'Próximamente' }}
+                  </span>
+                </div>
+
+                <div class="cuerpo-tarjeta">
+                  <h3 class="titulo-pelicula">{{ pelicula.titulo }}</h3>
+                  <p class="datos-pelicula">
+                    <ng-container *ngIf="pelicula.duracion">{{ pelicula.duracion }} min · </ng-container>{{ formatearGeneros(pelicula) }}
+                  </p>
+                  <button
+                    type="button"
+                    class="boton-amarillo"
+                    [attr.aria-label]="'Ver más detalles y sesiones de ' + pelicula.titulo">
+                    Ver más
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="flecha-carrusel"
+            [disabled]="totalFiltradas <= 3"
+            (click)="siguientePelicula()"
+            aria-label="Siguiente película">
+            &#8594;
+          </button>
+        </div>
+
+        <p class="indicador-carrusel">
+          {{ totalFiltradas }} {{ totalFiltradas === 1 ? 'película disponible' : 'películas disponibles' }}
+        </p>
+      </div>
+    </section>
+  </main>
+</ion-content>

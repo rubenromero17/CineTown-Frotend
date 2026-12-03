@@ -1,0 +1,7 @@
+{
+  "name": "cinetown-front",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

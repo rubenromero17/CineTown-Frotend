@@ -1,1 +1,55 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --color-fondo: #1e2d40;
+  --color-caja: #142030;
+  --color-caja-clara: #253850;
+  --color-amarillo: #f5c518;
+  --color-amarillo-brillo: #ffd644;
+  --color-oscuro: #0f172a;
+  --color-azul-neon: #38bdf8;
+  --color-texto: #f8fafc;
+  --color-texto-suave: #cbd5e1;
+  --borde-amarillo: rgba(245, 197, 24, 0.28);
+  --borde-suave: rgba(255, 255, 255, 0.12);
+  --color-verde: #22c55e;
+  --color-naranja: #f59e0b;
+  --color-rojo: #ef4444;
+
+  --espacio-1: 0.25rem;
+  --espacio-2: 0.5rem;
+  --espacio-3: 0.75rem;
+  --espacio-4: 1rem;
+  --espacio-6: 1.5rem;
+  --espacio-8: 2rem;
+
+  --redondeo-pequeno: 0.5rem;
+  --redondeo-normal: 0.75rem;
+  --redondeo-grande: 1rem;
+  --redondeo-pildora: 9999px;
+
+  --sombra-tarjeta: 0 10px 25px rgba(7, 13, 22, 0.45);
+  --transicion: 0.22s ease;
+
+  --ion-background-color: var(--color-fondo);
+  --ion-text-color: var(--color-texto);
+  --ion-font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-azul-neon);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
