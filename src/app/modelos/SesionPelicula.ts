@@ -1,12 +1,12 @@
+import { SalaSesion } from './SalaSesion';
+
 export interface SesionPelicula {
-  id?: number;
-  idSesion?: number;
+  idSesion: number;
+  precioBase: number;
+  precioAplicado: number;
   dia: string;
   horaSesion: string;
-  finSesion?: string;
-  precioBase: number;
-  precioAplicado?: number;
-  asientosDisponibles: number;
-  capacidadSala?: number;
-  numeroSala?: number;
+  finSesion: string;
+  asientosDisponible: number;
+  sala?: SalaSesion;
 }

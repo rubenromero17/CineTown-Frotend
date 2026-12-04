@@ -178,10 +178,10 @@
                 <div class="tarjeta-sesion" *ngFor="let sesion of sesionesPaginadas">
                   <div class="fila-sesion-superior">
                     <span class="hora-sala">
-                      {{ formatearHora(sesion.horaSesion) }} | Sala {{ sesion.numeroSala ?? 1 }}
+                      {{ formatearHora(sesion.horaSesion) }} | Sala {{ sesion.sala?.numeroSala ?? 1 }}
                     </span>
                     <span class="aforo-sesion">
-                      {{ sesion.asientosDisponibles }}{{ sesion.capacidadSala ? '/' + sesion.capacidadSala : '' }} as.
+                      {{ sesion.asientosDisponible }}{{ sesion.sala?.capacidad ? '/' + sesion.sala?.capacidad : '' }} as.
                     </span>
                   </div>
 
@@ -193,9 +193,9 @@
                     <button
                       type="button"
                       class="boton-amarillo boton-asientos"
-                      [disabled]="sesion.asientosDisponibles <= 0"
+                      [disabled]="sesion.asientosDisponible <= 0"
                       (click)="seleccionarAsientos(sesion)">
-                      {{ sesion.asientosDisponibles > 0 ? 'Seleccionar Asientos' : 'Agotada' }}
+                      {{ sesion.asientosDisponible > 0 ? 'Seleccionar Asientos' : 'Agotada' }}
                     </button>
                   </div>
                 </div>

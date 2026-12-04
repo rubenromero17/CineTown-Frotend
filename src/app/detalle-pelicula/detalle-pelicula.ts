@@ -156,7 +156,8 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Obtiene las sesiones de la película y las ordena por fecha y hora.
+   * Obtiene las sesiones de la película desde GET /api/v1/sesiones?peliculaId={id}
+   * y las ordena cronológicamente.
    */
   private cargarSesiones(idPelicula: number): void {
     this.cargandoSesiones = true;
@@ -177,6 +178,7 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
       error: () => {
+        // Cuando no hay sesiones, Spring Boot devuelve 404 (RecursoNoEncontradoException)
         this.sesiones = [];
         this.fechasDisponibles = [];
         this.cargandoSesiones = false;
@@ -349,9 +351,8 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
   }
 
   seleccionarAsientos(sesion: SesionPelicula): void {
-    const idSesion = sesion.id ?? sesion.idSesion;
-    if (idSesion != null) {
-      this.router.navigate(['/asientos', idSesion]);
+    if (sesion.idSesion != null) {
+      this.router.navigate(['/asientos', sesion.idSesion]);
     }
   }
 
