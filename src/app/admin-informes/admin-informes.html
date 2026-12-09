@@ -1,0 +1,313 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a routerLink="/" class="enlace">Cartelera</a>
+        <a routerLink="/admin/informes" class="enlace activo" aria-current="page">
+          Informes
+        </a>
+        <a routerLink="/admin/usuarios" class="enlace">
+          Usuarios
+        </a>
+      </nav>
+
+      <button
+        type="button"
+        class="boton-cuenta"
+        (click)="irACuenta()"
+        aria-label="Cerrar sesión">
+        <ion-icon [icon]="authService.estaAutenticado() ? logOutOutline : personCircleOutline"></ion-icon>
+        <span *ngIf="authService.estaAutenticado()">
+          {{ authService.sesion()?.nombre }} · Salir
+        </span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="contenido-pagina">
+  <main class="principal">
+    <section class="zona-informes">
+      <div class="cabecera-pagina">
+        <div>
+          <span class="etiqueta-admin">
+            <ion-icon [icon]="barChartOutline"></ion-icon>
+            Administración · Inteligencia de Negocio
+          </span>
+          <h1 class="titulo-seccion">Informes de Recaudación y Ventas</h1>
+          <p class="subtitulo-seccion">
+            Analiza los ingresos por película, evolución diaria y detalle de entradas emitidas
+          </p>
+        </div>
+
+        <div class="acciones-cabecera">
+          <button type="button" class="boton-secundario" (click)="cargarInformes()">
+            <ion-icon [icon]="refreshOutline"></ion-icon>
+            Actualizar
+          </button>
+          <button
+            type="button"
+            class="boton-amarillo"
+            [disabled]="ventasFiltradas.length === 0"
+            (click)="exportarCsv()">
+            <ion-icon [icon]="downloadOutline"></ion-icon>
+            Exportar CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- FILTROS -->
+      <div class="panel-filtros">
+        <div class="rangos-rapidos">
+          <button
+            type="button"
+            class="chip-rango"
+            [class.activo]="rangoActivo === 'todo'"
+            (click)="aplicarRangoRapido('todo')">
+            Todo el histórico
+          </button>
+          <button
+            type="button"
+            class="chip-rango"
+            [class.activo]="rangoActivo === 'hoy'"
+            (click)="aplicarRangoRapido('hoy')">
+            Hoy
+          </button>
+          <button
+            type="button"
+            class="chip-rango"
+            [class.activo]="rangoActivo === '7dias'"
+            (click)="aplicarRangoRapido('7dias')">
+            Últimos 7 días
+          </button>
+          <button
+            type="button"
+            class="chip-rango"
+            [class.activo]="rangoActivo === 'mes'"
+            (click)="aplicarRangoRapido('mes')">
+            Este mes
+          </button>
+        </div>
+
+        <div class="rejilla-filtros">
+          <div class="campo-filtro">
+            <label>Desde fecha</label>
+            <input type="date" [(ngModel)]="fechaDesde" (change)="alCambiarFechaManual()" />
+          </div>
+
+          <div class="campo-filtro">
+            <label>Hasta fecha</label>
+            <input type="date" [(ngModel)]="fechaHasta" (change)="alCambiarFechaManual()" />
+          </div>
+
+          <div class="campo-filtro">
+            <label>Película</label>
+            <select [(ngModel)]="peliculaFiltro">
+              <option value="todas">Todas las películas</option>
+              <option *ngFor="let titulo of peliculasDisponibles" [value]="titulo">
+                {{ titulo }}
+              </option>
+            </select>
+          </div>
+
+          <div class="campo-filtro">
+            <label>Buscar cliente / ID</label>
+            <div class="input-con-icono">
+              <ion-icon [icon]="searchOutline"></ion-icon>
+              <input
+                type="text"
+                placeholder="Email, nombre o nº..."
+                [(ngModel)]="busquedaCliente" />
+              <button
+                *ngIf="busquedaCliente"
+                type="button"
+                class="btn-limpiar"
+                (click)="busquedaCliente = ''">
+                <ion-icon [icon]="closeCircleOutline"></ion-icon>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ESTADOS DE CARGA / ERROR -->
+      <div *ngIf="cargando" class="estado-caja">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p>Calculando métricas y recaudación...</p>
+      </div>
+
+      <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error">
+        <ion-icon [icon]="alertCircleOutline" class="icono-estado"></ion-icon>
+        <p>{{ errorCarga }}</p>
+        <button type="button" class="boton-amarillo" (click)="cargarInformes()">
+          Reintentar
+        </button>
+      </div>
+
+      <ng-container *ngIf="!cargando && !errorCarga">
+        <!-- TARJETAS KPI -->
+        <div class="rejilla-kpis">
+          <article class="tarjeta-kpi kpi-destacado">
+            <div class="kpi-cabecera">
+              <span>Recaudación Total</span>
+              <ion-icon [icon]="cashOutline"></ion-icon>
+            </div>
+            <strong class="kpi-valor">{{ totalRecaudacion | number: '1.2-2' }} €</strong>
+            <small class="kpi-pie">Ingresos brutos en el periodo</small>
+          </article>
+
+          <article class="tarjeta-kpi">
+            <div class="kpi-cabecera">
+              <span>Entradas Vendidas</span>
+              <ion-icon [icon]="ticketOutline"></ion-icon>
+            </div>
+            <strong class="kpi-valor">{{ totalEntradas }}</strong>
+            <small class="kpi-pie">Butacas emitidas (web + taquilla)</small>
+          </article>
+
+          <article class="tarjeta-kpi">
+            <div class="kpi-cabecera">
+              <span>Operaciones</span>
+              <ion-icon [icon]="receiptOutline"></ion-icon>
+            </div>
+            <strong class="kpi-valor">{{ totalOperaciones }}</strong>
+            <small class="kpi-pie">Compras completadas</small>
+          </article>
+
+          <article class="tarjeta-kpi">
+            <div class="kpi-cabecera">
+              <span>Ticket Medio</span>
+              <ion-icon [icon]="trendingUpOutline"></ion-icon>
+            </div>
+            <strong class="kpi-valor">{{ ticketMedio | number: '1.2-2' }} €</strong>
+            <small class="kpi-pie">Gasto medio por compra</small>
+          </article>
+        </div>
+
+        <!-- VACÍO TRAS FILTRAR -->
+        <div *ngIf="ventasFiltradas.length === 0" class="estado-caja">
+          <ion-icon [icon]="filmOutline" class="icono-estado"></ion-icon>
+          <p>No hay ventas registradas con los filtros aplicados.</p>
+          <button type="button" class="boton-secundario" (click)="limpiarFiltros()">
+            Restablecer filtros
+          </button>
+        </div>
+
+        <ng-container *ngIf="ventasFiltradas.length > 0">
+          <!-- REJILLA: RANKING POR PELÍCULA + RESUMEN DIARIO -->
+          <div class="rejilla-doble">
+            <section class="bloque-datos">
+              <div class="cabecera-bloque">
+                <h2>
+                  <ion-icon [icon]="filmOutline"></ion-icon>
+                  Recaudación por Película
+                </h2>
+              </div>
+
+              <div class="lista-barras">
+                <div *ngFor="let item of resumenPorPelicula" class="fila-barra">
+                  <div class="info-barra">
+                    <span class="nombre-pelicula">{{ item.titulo }}</span>
+                    <span class="cifras-pelicula">
+                      {{ item.entradas }} ent. · <strong>{{ item.recaudacion | number: '1.2-2' }} €</strong>
+                      ({{ item.porcentaje | number: '1.0-1' }}%)
+                    </span>
+                  </div>
+                  <div class="pista-progreso">
+                    <div class="relleno-progreso" [style.width.%]="item.porcentaje"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="bloque-datos">
+              <div class="cabecera-bloque">
+                <h2>
+                  <ion-icon [icon]="calendarOutline"></ion-icon>
+                  Desglose por Fecha
+                </h2>
+              </div>
+
+              <div class="contenedor-tabla">
+                <table class="tabla-admin">
+                  <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Compras</th>
+                    <th>Entradas</th>
+                    <th class="texto-derecha">Recaudación</th>
+                  </tr>
+                  </thead>
+                  <tbody>
+                  <tr *ngFor="let dia of resumenPorDia">
+                    <td><strong>{{ dia.fecha }}</strong></td>
+                    <td>{{ dia.compras }}</td>
+                    <td>{{ dia.entradas }}</td>
+                    <td class="texto-derecha importe-amarillo">
+                      {{ dia.recaudacion | number: '1.2-2' }} €
+                    </td>
+                  </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <!-- HISTORIAL DETALLADO DE VENTAS -->
+          <section class="bloque-datos">
+            <div class="cabecera-bloque">
+              <h2>
+                <ion-icon [icon]="receiptOutline"></ion-icon>
+                Detalle de Ventas ({{ ventasFiltradas.length }})
+              </h2>
+            </div>
+
+            <div class="contenedor-tabla">
+              <table class="tabla-admin">
+                <thead>
+                <tr>
+                  <th>#ID</th>
+                  <th>Fecha Compra</th>
+                  <th>Cliente</th>
+                  <th>Película</th>
+                  <th>Sala / Sesión</th>
+                  <th>Entradas</th>
+                  <th class="texto-derecha">Importe</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr *ngFor="let v of ventasFiltradas">
+                  <td class="texto-tenue">#{{ v.idCompra }}</td>
+                  <td>{{ v.fecha }} <span class="texto-tenue">{{ v.horaCompra }}</span></td>
+                  <td>
+                    <div class="celda-cliente">
+                      <strong>{{ v.clienteNombre }}</strong>
+                      <small>{{ v.clienteEmail }}</small>
+                    </div>
+                  </td>
+                  <td><strong>{{ v.peliculaTitulo }}</strong></td>
+                  <td>
+                    Sala {{ v.salaNumero }}
+                    <span *ngIf="v.sesionHora" class="texto-tenue">· {{ v.sesionHora }}</span>
+                  </td>
+                  <td>
+                    <span class="badge-entradas">{{ v.cantidadEntradas }}</span>
+                  </td>
+                  <td class="texto-derecha importe-amarillo">
+                    {{ v.total | number: '1.2-2' }} €
+                  </td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </ng-container>
+      </ng-container>
+    </section>
+  </main>
+</ion-content>

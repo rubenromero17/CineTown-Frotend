@@ -1,0 +1,269 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a routerLink="/" class="enlace">Cartelera</a>
+        <a routerLink="/admin/informes" class="enlace">
+          Informes
+        </a>
+        <a routerLink="/admin/usuarios" class="enlace activo" aria-current="page">
+          Usuarios
+        </a>
+      </nav>
+
+      <button
+        type="button"
+        class="boton-cuenta"
+        (click)="irACuenta()"
+        aria-label="Cerrar sesión">
+        <ion-icon [icon]="authService.estaAutenticado() ? logOutOutline : personCircleOutline"></ion-icon>
+        <span *ngIf="authService.estaAutenticado()">
+          {{ authService.sesion()?.nombre }} · Salir
+        </span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="contenido-pagina">
+  <main class="principal">
+    <div *ngIf="mensajeExito" class="banner-exito" role="status">
+      <span class="texto-banner">
+        <ion-icon [icon]="checkmarkCircleOutline"></ion-icon>
+        {{ mensajeExito }}
+      </span>
+      <button type="button" class="boton-cerrar-aviso" (click)="mensajeExito = ''">✕</button>
+    </div>
+
+    <div *ngIf="errorAccion" class="banner-error" role="alert">
+      <span>{{ errorAccion }}</span>
+      <button type="button" class="boton-cerrar-aviso" (click)="errorAccion = ''">✕</button>
+    </div>
+
+    <section class="zona-usuarios">
+      <div class="cabecera-pagina">
+        <div>
+          <span class="etiqueta-admin">
+            <ion-icon [icon]="peopleOutline"></ion-icon>
+            Administración · Control de Accesos y Roles
+          </span>
+          <h1 class="titulo-seccion">Gestión de Usuarios</h1>
+          <p class="subtitulo-seccion">
+            Da de alta cuentas de taquilla o administradores, modifica roles y activa o suspende accesos
+          </p>
+        </div>
+
+        <button type="button" class="boton-amarillo" (click)="abrirModalNuevoUsuario()">
+          <ion-icon [icon]="personAddOutline"></ion-icon>
+          Nuevo usuario
+        </button>
+      </div>
+
+      <!-- RESUMEN DE ROLES -->
+      <div class="rejilla-resumen">
+        <div class="tarjeta-resumen">
+          <span>Total cuentas</span>
+          <strong>{{ usuarios.length }}</strong>
+        </div>
+        <div class="tarjeta-resumen">
+          <span>Administradores</span>
+          <strong class="color-neon">{{ totalAdmins }}</strong>
+        </div>
+        <div class="tarjeta-resumen">
+          <span>Taquilla</span>
+          <strong class="color-amarillo">{{ totalTaquilla }}</strong>
+        </div>
+        <div class="tarjeta-resumen">
+          <span>Clientes web</span>
+          <strong>{{ totalClientes }}</strong>
+        </div>
+      </div>
+
+      <!-- BARRA DE FILTROS -->
+      <div class="barra-filtros">
+        <div class="campo-filtro campo-busqueda">
+          <label>Buscar por nombre o correo</label>
+          <div class="envoltorio-buscador">
+            <ion-icon [icon]="searchOutline" class="icono-buscar"></ion-icon>
+            <input
+              type="text"
+              placeholder="Escribe nombre o email..."
+              [(ngModel)]="textoBusqueda" />
+            <button
+              *ngIf="textoBusqueda"
+              type="button"
+              class="boton-limpiar"
+              (click)="textoBusqueda = ''">
+              <ion-icon [icon]="closeCircleOutline"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <div class="campo-filtro">
+          <label>Rol</label>
+          <select [(ngModel)]="rolFiltro">
+            <option value="TODOS">Todos los roles</option>
+            <option value="ADMIN">Administrador (ADMIN)</option>
+            <option value="TAQUILLA">Taquilla (TAQUILLA)</option>
+            <option value="CLIENTE">Cliente (CLIENTE)</option>
+          </select>
+        </div>
+
+        <div class="campo-filtro">
+          <label>Estado</label>
+          <select [(ngModel)]="estadoFiltro">
+            <option value="TODOS">Todos</option>
+            <option value="ACTIVOS">Activos</option>
+            <option value="INACTIVOS">Desactivados</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CARGA / ERROR -->
+      <div *ngIf="cargando" class="estado-caja">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p>Cargando usuarios registrados...</p>
+      </div>
+
+      <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error">
+        <ion-icon [icon]="alertCircleOutline" class="icono-estado"></ion-icon>
+        <p>{{ errorCarga }}</p>
+        <button type="button" class="boton-amarillo" (click)="cargarUsuarios()">
+          Reintentar
+        </button>
+      </div>
+
+      <!-- TABLA DE USUARIOS -->
+      <div *ngIf="!cargando && !errorCarga" class="bloque-tabla">
+        <div *ngIf="usuariosFiltrados.length === 0" class="estado-vacio">
+          <p>No se encontraron usuarios con los filtros seleccionados.</p>
+        </div>
+
+        <div *ngIf="usuariosFiltrados.length > 0" class="contenedor-tabla">
+          <table class="tabla-admin">
+            <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nombre</th>
+              <th>Correo electrónico</th>
+              <th>Rol asignado</th>
+              <th>Estado</th>
+              <th class="texto-derecha">Acción</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr *ngFor="let u of usuariosFiltrados" [class.fila-inactiva]="!u.activo">
+              <td class="texto-tenue">#{{ obtenerIdUsuario(u) }}</td>
+              <td>
+                <strong>{{ u.nombre }}</strong>
+                <span *ngIf="esUsuarioActual(u)" class="badge-tu">Tú</span>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>
+                <select
+                  class="select-rol"
+                  [ngModel]="u.rol"
+                  [disabled]="esUsuarioActual(u)"
+                  (ngModelChange)="cambiarRol(u, $event)">
+                  <option value="CLIENTE">CLIENTE</option>
+                  <option value="TAQUILLA">TAQUILLA</option>
+                  <option value="ADMIN">ADMIN</option>
+                </select>
+              </td>
+              <td>
+                  <span
+                    class="badge-estado"
+                    [class.activo]="u.activo"
+                    [class.inactivo]="!u.activo">
+                    {{ u.activo ? 'Activo' : 'Desactivado' }}
+                  </span>
+              </td>
+              <td class="texto-derecha">
+                <button
+                  type="button"
+                  class="boton-estado"
+                  [class.btn-desactivar]="u.activo"
+                  [class.btn-activar]="!u.activo"
+                  [disabled]="esUsuarioActual(u)"
+                  (click)="alternarEstado(u)">
+                  <ion-icon [icon]="u.activo ? banOutline : checkmarkDoneOutline"></ion-icon>
+                  {{ u.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL CREAR NUEVO USUARIO -->
+  <div *ngIf="modalAbierto" class="fondo-modal" (click)="cerrarModal()">
+    <div class="caja-modal" (click)="$event.stopPropagation()">
+      <div class="cabecera-modal">
+        <h3>Crear Nuevo Usuario</h3>
+        <button type="button" class="boton-cerrar-modal" (click)="cerrarModal()">
+          <ion-icon [icon]="closeOutline"></ion-icon>
+        </button>
+      </div>
+
+      <form class="formulario-modal" (ngSubmit)="crearUsuario()">
+        <div *ngIf="errorModal" class="alerta-modal-error">{{ errorModal }}</div>
+
+        <div class="campo-modal">
+          <label>Nombre completo *</label>
+          <input
+            type="text"
+            [(ngModel)]="nuevoUsuario.nombre"
+            name="nombre"
+            placeholder="Ej. Laura Taquilla"
+            required />
+        </div>
+
+        <div class="campo-modal">
+          <label>Correo electrónico *</label>
+          <input
+            type="email"
+            [(ngModel)]="nuevoUsuario.email"
+            name="email"
+            placeholder="taquilla@cinetown.es"
+            required />
+        </div>
+
+        <div class="campo-modal">
+          <label>Contraseña *</label>
+          <input
+            type="password"
+            [(ngModel)]="nuevoUsuario.contrasenia"
+            name="contrasenia"
+            placeholder="Mínimo 4 caracteres"
+            required />
+        </div>
+
+        <div class="campo-modal">
+          <label>Rol del usuario *</label>
+          <select [(ngModel)]="nuevoUsuario.rol" name="rol" required>
+            <option value="TAQUILLA">TAQUILLA (Venta de entradas en mostrador)</option>
+            <option value="ADMIN">ADMIN (Gestión total del cine)</option>
+            <option value="CLIENTE">CLIENTE (Usuario estándar)</option>
+          </select>
+        </div>
+
+        <div class="pie-modal">
+          <button type="button" class="boton-cancelar" (click)="cerrarModal()">
+            Cancelar
+          </button>
+          <button type="submit" class="boton-amarillo" [disabled]="guardandoUsuario">
+            {{ guardandoUsuario ? 'Creando...' : 'Crear usuario' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</ion-content>

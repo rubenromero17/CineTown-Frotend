@@ -19,11 +19,13 @@ import {
   alertCircleOutline,
   filmOutline,
   playCircleOutline,
+  logOutOutline,
 } from 'ionicons/icons';
-import { PeliculaService } from '../servicios/receta-service';
+import { PeliculaService } from '../servicios/pelicula-service';
 import { SesionService } from '../servicios/sesion-service';
 import { DetallePelicula } from '../modelos/DetallePelicula';
 import { SesionPelicula } from '../modelos/SesionPelicula';
+import { AuthService } from '../servicios/auth.service';
 
 @Component({
   selector: 'app-detalle-pelicula',
@@ -49,6 +51,7 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
   private sesionService = inject(SesionService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
+  authService = inject(AuthService);
 
   private readonly MESES_CORTOS = [
     'Ene',
@@ -72,18 +75,17 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
   alertCircleOutline = alertCircleOutline;
   filmOutline = filmOutline;
   playCircleOutline = playCircleOutline;
+  logOutOutline = logOutOutline;
 
   pelicula: DetallePelicula | null = null;
   urlTrailerSeguro: SafeResourceUrl | null = null;
 
-  // Sesiones y selector de fecha (< [día] [mes] >)
   sesiones: SesionPelicula[] = [];
   fechasDisponibles: string[] = [];
   fechaSeleccionada = '';
   diaSelect = '';
   mesSelect = '';
 
-  // Paginación de 3 sesiones por bloque
   paginaSesiones = 0;
   readonly sesionesPorPagina = 3;
 
@@ -98,6 +100,7 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
       alertCircleOutline,
       filmOutline,
       playCircleOutline,
+      logOutOutline,
     });
   }
 
@@ -123,9 +126,6 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
     this.suscripcionRuta?.unsubscribe();
   }
 
-  /**
-   * Obtiene los datos de la película desde el backend y guarda la visita en localStorage.
-   */
   cargarPelicula(id: number): void {
     this.cargando = true;
     this.errorCarga = '';
@@ -144,7 +144,6 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
         }
       },
       error: (err) => {
-        console.error('Error al cargar el detalle:', err);
         this.errorCarga =
           err?.error?.mensaje ||
           err?.error?.message ||
@@ -155,19 +154,24 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Obtiene las sesiones de la película desde GET /api/v1/sesiones?peliculaId={id}
-   * y las ordena cronológicamente.
-   */
   private cargarSesiones(idPelicula: number): void {
     this.cargandoSesiones = true;
     this.cdr.detectChanges();
 
     this.sesionService.obtenerSesionesPorPelicula(idPelicula).subscribe({
       next: (lista) => {
-        this.sesiones = [...lista].sort((a, b) =>
-          `${a.dia} ${a.horaSesion}`.localeCompare(`${b.dia} ${b.horaSesion}`),
-        );
+        const ahora = new Date();
+        const hoyIso = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+        const horaActual = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
+
+        this.sesiones = [...lista]
+          .filter((s) => {
+            if (s.dia < hoyIso) return false;
+            if (s.dia === hoyIso && this.formatearHora(s.horaSesion) < horaActual) return false;
+            return true;
+          })
+          .sort((a, b) => `${a.dia} ${a.horaSesion}`.localeCompare(`${b.dia} ${b.horaSesion}`));
+
         this.fechasDisponibles = Array.from(new Set(this.sesiones.map((s) => s.dia))).sort();
 
         if (this.fechasDisponibles.length > 0) {
@@ -178,7 +182,6 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
         this.cdr.detectChanges();
       },
       error: () => {
-        // Cuando no hay sesiones, Spring Boot devuelve 404 (RecursoNoEncontradoException)
         this.sesiones = [];
         this.fechasDisponibles = [];
         this.cargandoSesiones = false;
@@ -187,10 +190,6 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
     });
   }
 
-  /**
-   * Convierte enlaces normales de YouTube (watch?v=, youtu.be/, shorts/) a /embed/
-   * y los marca como seguros para mostrarlos en el iframe dentro de la página.
-   */
   private construirUrlEmbed(url: string): SafeResourceUrl | null {
     const limpia = (url || '').trim();
     if (!limpia) {
@@ -219,9 +218,6 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
     return this.sanitizer.bypassSecurityTrustResourceUrl(embed);
   }
 
-  /**
-   * Guarda en localStorage (JSON) el historial de las últimas películas consultadas.
-   */
   private guardarUltimaPeliculaVista(pelicula: DetallePelicula): void {
     try {
       const clave = 'cinetown_historial';
@@ -237,9 +233,7 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
       ].slice(0, 5);
 
       localStorage.setItem(clave, JSON.stringify(actualizado));
-    } catch {
-      // Ignora si el almacenamiento está bloqueado
-    }
+    } catch {}
   }
 
   seleccionarFecha(fechaIso: string): void {
@@ -352,12 +346,30 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
 
   seleccionarAsientos(sesion: SesionPelicula): void {
     if (sesion.idSesion != null) {
-      this.router.navigate(['/asientos', sesion.idSesion]);
+      if (isPlatformBrowser(this.platformId) && this.pelicula) {
+        localStorage.setItem(
+          'cinetown_pelicula_activa',
+          JSON.stringify({
+            id: this.pelicula.id,
+            titulo: this.pelicula.titulo,
+            portada: this.pelicula.portada,
+          }),
+        );
+      }
+      this.router.navigate(['/comprar', sesion.idSesion]);
     }
   }
 
   volverACartelera(): void {
     this.router.navigate(['/']);
+  }
+
+  irACuenta(): void {
+    if (this.authService.estaAutenticado()) {
+      this.authService.cerrarSesion();
+    } else {
+      this.router.navigate(['/login']);
+    }
   }
 
   onErrorImagen(evento: Event): void {

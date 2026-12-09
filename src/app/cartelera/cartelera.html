@@ -1,19 +1,38 @@
 <ion-header class="cabecera">
   <ion-toolbar class="barra-navegacion">
     <div class="contenedor-menu">
-      <a href="#" class="logo-cine" aria-label="CineTown Inicio">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
         <span class="logo-siglas">CT</span>
         <span class="logo-nombre">CineTown</span>
       </a>
 
       <nav class="enlaces-menu" aria-label="Navegación principal">
-        <a href="#" class="enlace activo" aria-current="page">Cartelera</a>
-        <a href="#" class="enlace">Mis compras</a>
+        <a routerLink="/" class="enlace activo" aria-current="page">Cartelera</a>
+        <button
+          *ngIf="!authService.esTaquillaOAdmin()"
+          type="button"
+          class="enlace enlace-boton"
+          (click)="irAMisCompras()">
+          Mis compras
+        </button>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/informes" class="enlace">
+          Informes
+        </a>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/usuarios" class="enlace">
+          Usuarios
+        </a>
       </nav>
 
-      <button type="button" class="boton-cuenta" aria-label="Acceder a mi cuenta">
-        <ion-icon [icon]="personCircleOutline"></ion-icon>
-        <span>Acceder</span>
+      <button
+        type="button"
+        class="boton-cuenta"
+        (click)="irACuenta()"
+        aria-label="Acceder a mi cuenta">
+        <ion-icon [icon]="authService.estaAutenticado() ? logOutOutline : personCircleOutline"></ion-icon>
+        <span *ngIf="!authService.estaAutenticado()">Acceder</span>
+        <span *ngIf="authService.estaAutenticado()">
+          {{ authService.sesion()?.nombre }} · Salir
+        </span>
       </button>
     </div>
   </ion-toolbar>
@@ -21,7 +40,31 @@
 
 <ion-content class="contenido-pagina">
   <main class="principal">
-    <!-- BANNER PEGADO DE BORDE A BORDE -->
+    <div *ngIf="errorAccesoCompras" class="banner-error-acceso" role="alert">
+      <span>{{ errorAccesoCompras }}</span>
+      <button
+        type="button"
+        class="boton-cerrar-aviso"
+        (click)="errorAccesoCompras = ''"
+        aria-label="Cerrar aviso">
+        ✕
+      </button>
+    </div>
+
+    <div *ngIf="mensajeExitoAdmin" class="banner-exito-admin" role="status">
+      <span class="texto-exito-banner">
+        <ion-icon [icon]="checkmarkCircleOutline"></ion-icon>
+        {{ mensajeExitoAdmin }}
+      </span>
+      <button
+        type="button"
+        class="boton-cerrar-aviso"
+        (click)="mensajeExitoAdmin = ''"
+        aria-label="Cerrar aviso">
+        ✕
+      </button>
+    </div>
+
     <section class="banner-cine" aria-label="Banner principal de CineTown">
       <div class="banner-recorte">
         <img
@@ -32,10 +75,62 @@
     </section>
 
     <section class="zona-cartelera" aria-labelledby="titulo-cartelera">
+      <!-- FRANJA EXCLUSIVA PARA ROL TAQUILLA (SIN ACCESO A COMPRAS NI RECAUDACIÓN) -->
+      <div *ngIf="authService.esTaquilla()" class="franja-modo-taquilla">
+        <div class="info-modo-taquilla">
+          <span class="etiqueta-pos">
+            <ion-icon [icon]="ticketOutline"></ion-icon>
+            Punto de Venta · Taquilla
+          </span>
+          <p>
+            Selecciona una película para elegir sesión y emitir entradas vinculadas al correo del cliente.
+          </p>
+        </div>
+      </div>
+
+      <!-- FRANJA EXCLUSIVA PARA ROL ADMINISTRADOR -->
+      <div *ngIf="authService.esAdmin()" class="franja-modo-taquilla franja-modo-admin">
+        <div class="info-modo-taquilla">
+          <span class="etiqueta-pos">
+            <ion-icon [icon]="businessOutline"></ion-icon>
+            Panel de Administración · Cartelera, Salas y Sesiones
+          </span>
+          <p>
+            Añade o edita películas, publícalas o retíralas de cartelera, consulta el aforo de las salas y programa o elimina sesiones.
+          </p>
+        </div>
+        <div class="acciones-franja-admin">
+          <button type="button" class="boton-admin-secundario" (click)="abrirModalSesiones()">
+            <ion-icon [icon]="calendarOutline"></ion-icon>
+            Salas y Sesiones
+          </button>
+          <button type="button" class="boton-admin-primario" (click)="abrirModalNuevaPelicula()">
+            <ion-icon [icon]="addCircleOutline"></ion-icon>
+            Añadir nueva película
+          </button>
+        </div>
+      </div>
+
       <div class="cabecera-cartelera">
         <div class="titulos-cartelera">
-          <h2 id="titulo-cartelera" class="titulo-seccion">Nuestra Cartelera</h2>
-          <p class="subtitulo-seccion">Explora los estrenos y elige tu próxima sesión en SafaReyes</p>
+          <h2 id="titulo-cartelera" class="titulo-seccion">
+            {{
+              authService.esAdmin()
+                ? 'Gestión de Cartelera'
+                : authService.esTaquilla()
+                  ? 'Cartelera · Venta en Taquilla'
+                  : 'Nuestra Cartelera'
+            }}
+          </h2>
+          <p class="subtitulo-seccion">
+            {{
+              authService.esAdmin()
+                ? 'Modifica, elimina, publica o retira películas y gestiona sus horarios'
+                : authService.esTaquilla()
+                  ? 'Elige una película para consultar sus sesiones y vender entradas'
+                  : 'Explora los estrenos y elige tu próxima sesión en SafaReyes'
+            }}
+          </p>
         </div>
 
         <div class="grupo-etiquetas" role="group" aria-label="Estado en cartelera">
@@ -118,7 +213,6 @@
         </div>
       </div>
 
-      <!-- ESTADOS DE CARGA / ERROR / SIN RESULTADOS -->
       <div *ngIf="cargando" class="estado-caja" role="status" aria-live="polite">
         <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
         <p class="estado-texto">Cargando películas de la cartelera...</p>
@@ -140,7 +234,6 @@
         </button>
       </div>
 
-      <!-- CARRUSEL CIRCULAR DE 3 PELÍCULAS GRANDES CON FLECHAS A LOS LADOS -->
       <div *ngIf="!cargando && !errorCarga && totalFiltradas > 0" class="carrusel-bloque">
         <div class="carrusel-contenedor">
           <button
@@ -158,17 +251,18 @@
               [style.transform]="transformPista"
               [style.transition]="transicionPista">
               <article *ngFor="let pelicula of peliculasCarrusel; let i = index" class="tarjeta-pelicula">
-                <div class="caja-poster">
+                <div class="caja-poster" (click)="verDetalle(pelicula.id)" style="cursor: pointer;">
                   <img
                     [src]="pelicula.portada"
                     [alt]="'Cartel de la película ' + pelicula.titulo"
+                    referrerpolicy="no-referrer"
                     loading="lazy"
                     (error)="onErrorImagen($event)" />
                   <span class="chapa chapa-edad" [class.chapa-tp]="pelicula.clasificacionEdad === 'TP'">
                     {{ formatearEdad(pelicula.clasificacionEdad) }}
                   </span>
                   <span class="chapa chapa-estado" [class.chapa-pronto]="!pelicula.publicada">
-                    {{ pelicula.publicada ? 'En cartelera' : 'Próximamente' }}
+                    {{ pelicula.publicada ? 'En cartelera' : 'Retirada / Próxima' }}
                   </span>
                 </div>
 
@@ -177,13 +271,77 @@
                   <p class="datos-pelicula">
                     <ng-container *ngIf="pelicula.duracion">{{ pelicula.duracion }} min · </ng-container>{{ formatearGeneros(pelicula) }}
                   </p>
-                  <button
-                  type="button"
-                  class="boton-amarillo"
-                  (click)="verDetalle(pelicula.id)"
-                  [attr.aria-label]="'Ver más detalles y sesiones de ' + pelicula.titulo">
-                  Ver más
-                </button>
+
+                  <!-- BOTONES PARA ADMINISTRADOR -->
+                  <ng-container *ngIf="authService.esAdmin(); else botonesNoAdmin">
+                    <div class="acciones-tarjeta-admin">
+                      <button
+                        type="button"
+                        class="boton-amarillo boton-admin-card"
+                        (click)="abrirModalEditarPelicula(pelicula.id)">
+                        <ion-icon [icon]="createOutline"></ion-icon>
+                        Modificar
+                      </button>
+
+                      <div class="fila-subacciones-admin">
+                        <button
+                          type="button"
+                          class="boton-secundario-card"
+                          [class.boton-retirar]="pelicula.publicada"
+                          [class.boton-publicar]="!pelicula.publicada"
+                          (click)="alternarPublicacionPelicula(pelicula)">
+                          <ion-icon [icon]="pelicula.publicada ? eyeOffOutline : eyeOutline"></ion-icon>
+                          {{ pelicula.publicada ? 'Retirar' : 'Publicar' }}
+                        </button>
+
+                        <button
+                          type="button"
+                          class="boton-secundario-card"
+                          [disabled]="!pelicula.publicada"
+                          (click)="abrirModalSesiones(pelicula)"
+                          [title]="pelicula.publicada ? 'Programar sesiones' : 'Publícala primero para crear sesiones'">
+                          <ion-icon [icon]="calendarOutline"></ion-icon>
+                          Sesiones
+                        </button>
+
+                        <button
+                          type="button"
+                          class="boton-secundario-card"
+                          (click)="verDetalle(pelicula.id)"
+                          title="Ver ficha y vender entradas">
+                          <ion-icon [icon]="ticketOutline"></ion-icon>
+                          Vender
+                        </button>
+
+                        <button
+                          type="button"
+                          class="boton-secundario-card boton-eliminar"
+                          (click)="eliminarPelicula(pelicula)"
+                          title="Eliminar película">
+                          <ion-icon [icon]="trashOutline"></ion-icon>
+                          Eliminar
+                        </button>
+                      </div>
+                    </div>
+                  </ng-container>
+
+                  <!-- BOTONES PARA TAQUILLA Y CLIENTE -->
+                  <ng-template #botonesNoAdmin>
+                    <button
+                      type="button"
+                      class="boton-amarillo"
+                      (click)="verDetalle(pelicula.id)"
+                      [attr.aria-label]="
+                        (authService.esTaquilla() ? 'Vender entradas de ' : 'Ver más detalles y sesiones de ') +
+                        pelicula.titulo
+                      ">
+                      {{
+                        authService.esTaquilla()
+                          ? (pelicula.publicada ? 'Vender entradas' : 'Ver ficha')
+                          : 'Ver más'
+                      }}
+                    </button>
+                  </ng-template>
                 </div>
               </article>
             </div>
@@ -205,4 +363,217 @@
       </div>
     </section>
   </main>
+
+  <!-- MODAL AÑADIR / MODIFICAR PELÍCULA (ADMIN) -->
+  <div *ngIf="modalPeliculaAbierto" class="fondo-modal" (click)="cerrarModalPelicula()">
+    <div class="caja-modal modal-grande" (click)="$event.stopPropagation()">
+      <div class="cabecera-modal">
+        <h3>{{ modoEdicionPelicula ? 'Modificar Película' : 'Añadir Nueva Película' }}</h3>
+        <button type="button" class="boton-cerrar-modal" (click)="cerrarModalPelicula()">
+          <ion-icon [icon]="closeOutline"></ion-icon>
+        </button>
+      </div>
+
+      <div *ngIf="cargandoDetalleEdicion" class="estado-caja">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p class="estado-texto">Cargando ficha de la película...</p>
+      </div>
+
+      <form *ngIf="!cargandoDetalleEdicion" class="formulario-modal" (ngSubmit)="guardarPelicula()">
+        <div *ngIf="errorModalPelicula" class="alerta-modal-error">
+          {{ errorModalPelicula }}
+        </div>
+
+        <div class="rejilla-form-2">
+          <div class="campo-modal">
+            <label>Título *</label>
+            <input type="text" [(ngModel)]="formPelicula.titulo" name="titulo" required maxlength="100" />
+          </div>
+
+          <div class="campo-modal">
+            <label>Año *</label>
+            <input type="number" [(ngModel)]="formPelicula.anio" name="anio" required min="1888" max="2100" />
+          </div>
+
+          <div class="campo-modal">
+            <label>Duración (minutos) *</label>
+            <input type="number" [(ngModel)]="formPelicula.duracion" name="duracion" required min="1" max="300" />
+          </div>
+
+          <div class="campo-modal">
+            <label>Clasificación por edad *</label>
+            <select [(ngModel)]="formPelicula.clasificacionEdad" name="clasificacionEdad" required>
+              <option value="TP">TP (Todos los públicos)</option>
+              <option value="7">+7 años</option>
+              <option value="12">+12 años</option>
+              <option value="16">+16 años</option>
+              <option value="18">+18 años</option>
+            </select>
+          </div>
+
+          <div class="campo-modal">
+            <label>URL de Portada (enlace directo a imagen o assets/img/...)</label>
+            <input type="text" [(ngModel)]="formPelicula.portada" name="portada" placeholder="https://... o assets/img/portada.jpg" />
+            <img
+              *ngIf="formPelicula.portada"
+              [src]="formPelicula.portada"
+              referrerpolicy="no-referrer"
+              alt="Vista previa de portada"
+              style="margin-top: 0.45rem; height: 120px; width: 82px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);"
+              (error)="onErrorImagen($event)" />
+          </div>
+
+          <div class="campo-modal">
+            <label>URL de Tráiler (YouTube)</label>
+            <input type="text" [(ngModel)]="formPelicula.trailer" name="trailer" placeholder="https://www.youtube.com/watch?v=..." />
+          </div>
+        </div>
+
+        <div class="campo-modal">
+          <label>Sinopsis *</label>
+          <textarea [(ngModel)]="formPelicula.sinopsis" name="sinopsis" rows="3" required maxlength="1000"></textarea>
+        </div>
+
+        <div class="campo-modal">
+          <label>Géneros * (selecciona al menos uno)</label>
+          <div class="chips-generos">
+            <button
+              type="button"
+              *ngFor="let g of generosCatalogo"
+              class="chip-genero"
+              [class.chip-activo]="generosSeleccionadosIds.has(g.id)"
+              (click)="toggleGeneroPelicula(g.id)">
+              {{ g.nombre }}
+            </button>
+          </div>
+        </div>
+
+        <label class="checkbox-publicada">
+          <input type="checkbox" [(ngModel)]="formPelicula.publicada" name="publicada" />
+          <span>Publicar inmediatamente en cartelera</span>
+        </label>
+
+        <div class="pie-modal">
+          <button type="button" class="boton-cancelar-modal" (click)="cerrarModalPelicula()">
+            Cancelar
+          </button>
+          <button type="submit" class="boton-amarillo boton-guardar-modal" [disabled]="guardandoPelicula">
+            {{ guardandoPelicula ? 'Guardando...' : (modoEdicionPelicula ? 'Guardar cambios' : 'Crear película') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL SALAS Y PROGRAMACIÓN DE SESIONES (ADMIN) -->
+  <div *ngIf="modalSesionesAbierto" class="fondo-modal" (click)="cerrarModalSesiones()">
+    <div class="caja-modal modal-grande" (click)="$event.stopPropagation()">
+      <div class="cabecera-modal">
+        <h3>Salas Disponibles y Programación de Sesiones</h3>
+        <button type="button" class="boton-cerrar-modal" (click)="cerrarModalSesiones()">
+          <ion-icon [icon]="closeOutline"></ion-icon>
+        </button>
+      </div>
+
+      <!-- LISTADO DE SALAS Y SU CAPACIDAD -->
+      <div class="bloque-salas-modal">
+        <h4>Salas del cine y capacidad</h4>
+        <div class="rejilla-salas">
+          <div
+            *ngFor="let sala of salas"
+            class="tarjeta-sala-mini"
+            [class.sala-elegida]="formSesion.idSala === (sala.id ?? 0)"
+            (click)="formSesion.idSala = sala.id ?? 0">
+            <span class="sala-numero">Sala {{ sala.numeroSala }}</span>
+            <span class="sala-capacidad">{{ sala.capacidad }} butacas</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORMULARIO PROGRAMAR SESIÓN -->
+      <form class="formulario-modal" (ngSubmit)="programarNuevaSesion()">
+        <div *ngIf="errorModalSesion" class="alerta-modal-error">{{ errorModalSesion }}</div>
+        <div *ngIf="exitoModalSesion" class="alerta-modal-exito">{{ exitoModalSesion }}</div>
+
+        <div class="rejilla-form-2">
+          <div class="campo-modal">
+            <label>Película en cartelera *</label>
+            <select [(ngModel)]="formSesion.idPelicula" name="idPelicula" required>
+              <option *ngFor="let p of peliculasPublicadas" [ngValue]="p.id">
+                {{ p.titulo }} ({{ p.duracion }} min)
+              </option>
+            </select>
+          </div>
+
+          <div class="campo-modal">
+            <label>Sala *</label>
+            <select [(ngModel)]="formSesion.idSala" name="idSala" required>
+              <option *ngFor="let s of salas" [ngValue]="s.id ?? 0">
+                Sala {{ s.numeroSala }} ({{ s.capacidad }} asientos)
+              </option>
+            </select>
+          </div>
+
+          <div class="campo-modal">
+            <label>Día de proyección *</label>
+            <input
+              type="date"
+              [(ngModel)]="formSesion.dia"
+              name="dia"
+              (change)="cargarSesionesDelDiaModal()"
+              required />
+          </div>
+
+          <div class="campo-modal">
+            <label>Hora de inicio *</label>
+            <input type="time" [(ngModel)]="formSesion.horaSesion" name="horaSesion" required />
+          </div>
+
+          <div class="campo-modal">
+            <label>Precio base (€) *</label>
+            <input
+              type="number"
+              step="0.5"
+              min="1"
+              [(ngModel)]="formSesion.precioBase"
+              name="precioBase"
+              required />
+          </div>
+        </div>
+
+        <div class="pie-modal">
+          <button type="button" class="boton-cancelar-modal" (click)="cerrarModalSesiones()">
+            Cerrar
+          </button>
+          <button type="submit" class="boton-amarillo boton-guardar-modal" [disabled]="guardandoSesion">
+            {{ guardandoSesion ? 'Programando...' : 'Programar sesión' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- SESIONES YA PROGRAMADAS ESE DÍA -->
+      <div class="lista-sesiones-dia">
+        <h4>Sesiones programadas el {{ formSesion.dia }}</h4>
+        <p *ngIf="cargandoSesionesModal" class="texto-tenue">Consultando horarios...</p>
+        <p *ngIf="!cargandoSesionesModal && sesionesDiaModal.length === 0" class="texto-tenue">
+          No hay sesiones programadas todavía para este día.
+        </p>
+        <div *ngIf="!cargandoSesionesModal && sesionesDiaModal.length > 0" class="tabla-sesiones-mini">
+          <div *ngFor="let s of sesionesDiaModal" class="fila-sesion-mini">
+            <span class="badge-sala">Sala {{ s.sala?.numeroSala }}</span>
+            <strong>{{ s.horaSesion.slice(0, 5) }} - {{ (s.finSesion || '').slice(0, 5) }}</strong>
+            <span>{{ s.pelicula?.titulo }}</span>
+            <span class="texto-tenue">{{ s.asientosDisponible }}/{{ s.sala?.capacidad }} libres</span>
+            <button
+              type="button"
+              class="boton-eliminar-sesion"
+              (click)="eliminarSesionModal(s)"
+              title="Eliminar sesión">
+              <ion-icon [icon]="trashOutline"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </ion-content>

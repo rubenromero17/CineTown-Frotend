@@ -8,12 +8,31 @@
 
       <nav class="enlaces-menu" aria-label="Navegación principal">
         <a routerLink="/" class="enlace activo">Cartelera</a>
-        <a href="#" class="enlace">Mis compras</a>
+        <a
+          *ngIf="!authService.esTaquillaOAdmin()"
+          routerLink="/mis-compras"
+          class="enlace"
+          [class.enlace-bloqueado]="!authService.estaAutenticado()">
+          Mis compras
+        </a>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/informes" class="enlace">
+          Informes
+        </a>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/usuarios" class="enlace">
+          Usuarios
+        </a>
       </nav>
 
-      <button type="button" class="boton-cuenta" aria-label="Acceder a mi cuenta">
-        <ion-icon [icon]="personCircleOutline"></ion-icon>
-        <span>Acceder</span>
+      <button
+        type="button"
+        class="boton-cuenta"
+        (click)="irACuenta()"
+        aria-label="Acceder a mi cuenta">
+        <ion-icon [icon]="authService.estaAutenticado() ? logOutOutline : personCircleOutline"></ion-icon>
+        <span *ngIf="!authService.estaAutenticado()">Acceder</span>
+        <span *ngIf="authService.estaAutenticado()">
+          {{ authService.sesion()?.nombre }} · Salir
+        </span>
       </button>
     </div>
   </ion-toolbar>
@@ -54,12 +73,13 @@
         </button>
       </div>
 
-      <!-- CONTENIDO: IZQUIERDA FICHA + TRÁILER | DERECHA PRÓXIMAS SESIONES -->
-      <div *ngIf="!cargando && !errorCarga && pelicula" class="rejilla-detalle-sesiones">
-        <!-- COLUMNA IZQUIERDA -->
-        <div class="columna-izquierda">
-          <h1 class="titulo-seccion">Detalle de Película y Sesiones</h1>
+      <!-- CONTENIDO REORGANIZADO -->
+      <div *ngIf="!cargando && !errorCarga && pelicula" class="contenedor-detalle-pelicula">
+        <h1 class="titulo-seccion">Detalle de Película y Sesiones</h1>
 
+        <!-- FILA SUPERIOR: IZQUIERDA PELÍCULA | DERECHA TRÁILER -->
+        <div class="fila-superior-pelicula" [class.sin-trailer]="!urlTrailerSeguro">
+          <!-- FICHA DE LA PELÍCULA (IZQUIERDA) -->
           <article class="ficha-pelicula">
             <div class="caja-poster">
               <img
@@ -69,7 +89,7 @@
             </div>
 
             <div class="datos-ficha">
-              <p class="linea-dato">
+              <p class="linea-dato dato-titulo-pelicula">
                 <span class="etiqueta-amarilla">Título:</span> {{ pelicula.titulo }}
               </p>
 
@@ -97,7 +117,7 @@
             </div>
           </article>
 
-          <!-- TRÁILER EN LA PROPIA PÁGINA -->
+          <!-- TRÁILER OFICIAL (DERECHA) -->
           <div class="caja-trailer" *ngIf="urlTrailerSeguro">
             <div class="cabecera-trailer">
               <ion-icon [icon]="playCircleOutline"></ion-icon>
@@ -116,8 +136,8 @@
           </div>
         </div>
 
-        <!-- COLUMNA DERECHA -->
-        <aside class="columna-derecha" aria-label="Próximas sesiones">
+        <!-- FILA INFERIOR: PRÓXIMAS SESIONES (MISMO ANCHO TOTAL QUE PELÍCULA + TRÁILER) -->
+        <section class="seccion-sesiones-inferior" aria-label="Próximas sesiones">
           <div class="cabecera-sesiones">
             <h2 class="titulo-sesiones">Próximas Sesiones :</h2>
 
@@ -187,7 +207,7 @@
 
                   <div class="fila-sesion-inferior">
                     <span class="precio-sesion">
-                      Precio Base: {{ (sesion.precioAplicado ?? sesion.precioBase) | number: '1.2-2' }}€
+                      Precio Base: <strong>{{ (sesion.precioAplicado ?? sesion.precioBase) | number: '1.2-2' }}€</strong>
                     </span>
 
                     <button
@@ -195,7 +215,11 @@
                       class="boton-amarillo boton-asientos"
                       [disabled]="sesion.asientosDisponible <= 0"
                       (click)="seleccionarAsientos(sesion)">
-                      {{ sesion.asientosDisponible > 0 ? 'Seleccionar Asientos' : 'Agotada' }}
+                      {{
+                        sesion.asientosDisponible > 0
+                          ? (authService.esTaquillaOAdmin() ? 'Vender en Taquilla' : 'Seleccionar Asientos')
+                          : 'Agotada'
+                      }}
                     </button>
                   </div>
                 </div>
@@ -221,7 +245,7 @@
               </div>
             </ng-container>
           </div>
-        </aside>
+        </section>
       </div>
     </section>
   </main>

@@ -1,0 +1,124 @@
+<div class="pantalla-auth">
+  <aside class="banner-lateral banner-izquierdo" aria-hidden="true">
+    <img src="assets/img/bannerCine.jpg" alt="" class="imagen-lateral" />
+  </aside>
+
+  <main class="zona-central">
+    <div class="barra-volver">
+      <a routerLink="/" class="boton-volver-cartelera" aria-label="Volver a la cartelera">
+        <span class="flecha-volver">&#8592;</span>
+        <span>Volver a la cartelera</span>
+      </a>
+    </div>
+
+    <div class="tarjeta-auth">
+      <div class="cabecera-tarjeta">
+        <div class="marca-cine">
+          <span class="marca-siglas">CT</span>
+          <span class="marca-nombre">CineTown</span>
+        </div>
+        <p class="marca-subtitulo">
+          {{ modo() === 'login' ? 'Inicia sesión para gestionar tus entradas' : 'Crea tu cuenta y guarda tus compras' }}
+        </p>
+      </div>
+
+      <div class="selector-modo" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="modo() === 'login'"
+          [class.activa]="modo() === 'login'"
+          (click)="cambiarModo('login')">
+          Iniciar sesión
+        </button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="modo() === 'registro'"
+          [class.activa]="modo() === 'registro'"
+          (click)="cambiarModo('registro')">
+          Registrarse
+        </button>
+      </div>
+
+      <div *ngIf="mensajeAviso()" class="alerta alerta-error" role="alert">{{ mensajeAviso() }}</div>
+      <div *ngIf="mensajeError()" class="alerta alerta-error" role="alert">{{ mensajeError() }}</div>
+      <div *ngIf="mensajeExito()" class="alerta alerta-exito" role="status">{{ mensajeExito() }}</div>
+
+      <form *ngIf="modo() === 'login'" (ngSubmit)="enviarLogin()" class="formulario-auth">
+        <div class="campo-grupo">
+          <label for="login-email">Correo electrónico</label>
+          <input
+            id="login-email"
+            type="email"
+            name="loginEmail"
+            placeholder="tu@correo.com"
+            [(ngModel)]="loginEmail"
+            required />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="login-pass">Contraseña</label>
+          <input
+            id="login-pass"
+            type="password"
+            name="loginContrasenia"
+            placeholder="••••••••"
+            [(ngModel)]="loginContrasenia"
+            required />
+        </div>
+
+        <div class="zona-boton">
+          <button type="submit" class="boton-amarillo" [disabled]="enviando()">
+            {{ enviando() ? 'Entrando...' : 'Iniciar sesión' }}
+          </button>
+        </div>
+      </form>
+
+      <form *ngIf="modo() === 'registro'" (ngSubmit)="enviarRegistro()" class="formulario-auth">
+        <div class="campo-grupo">
+          <label for="reg-nombre">Nombre completo</label>
+          <input
+            id="reg-nombre"
+            type="text"
+            name="regNombre"
+            placeholder="Ej. Manuel Romero"
+            [(ngModel)]="regNombre"
+            required />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="reg-email">Correo electrónico</label>
+          <input
+            id="reg-email"
+            type="email"
+            name="regEmail"
+            placeholder="tu@correo.com"
+            [(ngModel)]="regEmail"
+            required />
+        </div>
+
+        <div class="campo-grupo">
+          <label for="reg-pass">Contraseña</label>
+          <input
+            id="reg-pass"
+            type="password"
+            name="regContrasenia"
+            placeholder="Mínimo 6 caracteres"
+            [(ngModel)]="regContrasenia"
+            required />
+        </div>
+
+        <div class="zona-boton">
+          <button type="submit" class="boton-amarillo" [disabled]="enviando()">
+            {{ enviando() ? 'Creando cuenta...' : 'Crear cuenta' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <aside class="banner-lateral banner-derecho" aria-hidden="true">
+    <img src="assets/img/bannerCine.jpg" alt="" class="imagen-lateral" />
+  </aside>
+</div>

@@ -1,0 +1,304 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a routerLink="/" class="enlace activo">Cartelera</a>
+        <button type="button" class="enlace enlace-boton" (click)="irAMisCompras()">
+          {{ authService.esTaquillaOAdmin() ? 'Todas las compras' : 'Mis compras' }}
+        </button>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/usuarios" class="enlace">Usuarios</a>
+      </nav>
+
+      <button
+        type="button"
+        class="boton-cuenta"
+        (click)="irACuenta()"
+        aria-label="Acceder a mi cuenta">
+        <ion-icon [icon]="authService.estaAutenticado() ? logOutOutline : personCircleOutline"></ion-icon>
+        <span *ngIf="!authService.estaAutenticado()">Acceder</span>
+        <span *ngIf="authService.estaAutenticado()">
+          {{ authService.sesion()?.nombre }} · Salir
+        </span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="contenido-pagina">
+  <main class="principal">
+    <div *ngIf="errorAccesoCompras" class="banner-error-acceso" role="alert">
+      <span>{{ errorAccesoCompras }}</span>
+      <button
+        type="button"
+        class="boton-cerrar-aviso"
+        (click)="errorAccesoCompras = ''"
+        aria-label="Cerrar aviso">
+        ✕
+      </button>
+    </div>
+
+    <!-- BANNER SUPERIOR -->
+    <section class="banner-cine" aria-label="Banner principal de CineTown">
+      <div class="banner-recorte">
+        <img
+          src="assets/img/bannerCine.jpg"
+          alt="Banner promocional de CineTown"
+          class="imagen-banner" />
+      </div>
+    </section>
+
+    <section class="zona-compra">
+      <div class="barra-volver">
+        <button type="button" class="boton-volver" (click)="volverAtras()">
+          <ion-icon [icon]="arrowBackOutline"></ion-icon>
+          <span>Volver a sesiones</span>
+        </button>
+      </div>
+
+      <!-- CARGA -->
+      <div *ngIf="cargando" class="estado-caja" role="status">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p class="estado-texto">Cargando disponibilidad de la sala...</p>
+      </div>
+
+      <!-- ERROR -->
+      <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error" role="alert">
+        <ion-icon [icon]="alertCircleOutline" class="estado-icono"></ion-icon>
+        <p class="estado-texto">{{ errorCarga }}</p>
+        <button type="button" class="boton-amarillo boton-reintentar" (click)="volverAtras()">
+          Volver atrás
+        </button>
+      </div>
+
+      <!-- CONTENIDO: IZQUIERDA MAQUETA DE SALA | DERECHA TU SELECCIÓN -->
+      <div *ngIf="!cargando && !errorCarga && sesion" class="rejilla-maqueta-compra">
+        <!-- COLUMNA IZQUIERDA -->
+        <div class="columna-maqueta">
+          <div class="cabecera-maqueta">
+            <h1 class="titulo-seccion">Maqueta de la Sala:</h1>
+            <span class="insignia-aforo" [class.agotado]="asientosDisponibles === 0">
+              {{ asientosDisponibles }} de {{ capacidadTotal }} disponibles
+            </span>
+          </div>
+
+          <!-- MENSAJE ANIMADO DE ACCESO GENERAL -->
+          <div class="aviso-animado" role="note">
+            <div class="icono-pulso">
+              <ion-icon [icon]="sparklesOutline"></ion-icon>
+            </div>
+            <div class="texto-aviso">
+              <p class="titulo-aviso">
+                ¡Entrada general sin asiento asignado!
+              </p>
+              <p class="descripcion-aviso">
+                Compra tu acceso ahora para asegurar tu entrada.
+                <strong>Llega antes del inicio de la sesión para elegir el mejor sitio de la sala</strong>
+                por orden de llegada.
+              </p>
+            </div>
+          </div>
+
+          <!-- INDICADOR DE ENTRADAS VENDIDAS / DISPONIBLES -->
+          <div class="bloque-estado-aforo">
+            <div class="textos-aforo">
+              <span>Entradas vendidas: <strong>{{ asientosVendidos }}</strong> de {{ capacidadTotal }}</span>
+              <span>Quedan disponibles: <strong>{{ asientosDisponibles }}</strong> entradas</span>
+            </div>
+            <div class="barra-aforo-fondo">
+              <div class="barra-aforo-relleno" [style.width.%]="porcentajeOcupacion"></div>
+            </div>
+          </div>
+
+          <!-- MAQUETA VISUAL DE ICONOS -->
+          <div class="pantalla-cine-indicador">PANTALLA</div>
+
+          <div class="mapa-maqueta" aria-hidden="true">
+            <div class="fila-butacas" *ngFor="let fila of ['A', 'B', 'C', 'D', 'E', 'F', 'G']">
+              <span class="letra-fila">{{ fila }}</span>
+
+              <div class="lista-butacas-fila">
+                <svg
+                  *ngFor="let n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"
+                  viewBox="0 0 36 34"
+                  class="icono-butaca">
+                  <rect x="6" y="2" width="24" height="18" rx="4" />
+                  <rect x="2" y="13" width="5" height="14" rx="2" />
+                  <rect x="29" y="13" width="5" height="14" rx="2" />
+                  <rect x="6" y="20" width="24" height="8" rx="3" />
+                  <line x1="9" y1="28" x2="9" y2="32" stroke-width="2.5" stroke-linecap="round" />
+                  <line x1="27" y1="28" x2="27" y2="32" stroke-width="2.5" stroke-linecap="round" />
+                </svg>
+
+                <ng-container *ngIf="fila === 'E' || fila === 'F' || fila === 'G'">
+                  <span class="pasillo-maqueta" *ngIf="fila === 'E' || fila === 'F'"></span>
+                  <svg viewBox="0 0 36 34" class="icono-butaca">
+                    <rect x="6" y="2" width="24" height="18" rx="4" />
+                    <rect x="2" y="13" width="5" height="14" rx="2" />
+                    <rect x="29" y="13" width="5" height="14" rx="2" />
+                    <rect x="6" y="20" width="24" height="8" rx="3" />
+                    <line x1="9" y1="28" x2="9" y2="32" stroke-width="2.5" stroke-linecap="round" />
+                    <line x1="27" y1="28" x2="27" y2="32" stroke-width="2.5" stroke-linecap="round" />
+                  </svg>
+                  <svg viewBox="0 0 36 34" class="icono-butaca">
+                    <rect x="6" y="2" width="24" height="18" rx="4" />
+                    <rect x="2" y="13" width="5" height="14" rx="2" />
+                    <rect x="29" y="13" width="5" height="14" rx="2" />
+                    <rect x="6" y="20" width="24" height="8" rx="3" />
+                    <line x1="9" y1="28" x2="9" y2="32" stroke-width="2.5" stroke-linecap="round" />
+                    <line x1="27" y1="28" x2="27" y2="32" stroke-width="2.5" stroke-linecap="round" />
+                  </svg>
+                </ng-container>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: TU SELECCIÓN -->
+        <aside class="columna-resumen" aria-label="Tu selección de entradas">
+          <h2 class="titulo-resumen">
+            {{ authService.esTaquillaOAdmin() ? 'Venta en Taquilla:' : 'Tu Selección:' }}
+          </h2>
+
+          <div class="tarjeta-resumen">
+            <div class="caja-poster-resumen">
+              <img
+                [src]="portadaPelicula"
+                [alt]="'Cartel de ' + tituloPelicula"
+                (error)="onErrorImagen($event)" />
+            </div>
+
+            <div class="info-sesion-resumen">
+              <h3 class="nombre-pelicula-resumen">{{ tituloPelicula }}</h3>
+              <p class="detalle-sesion-linea">
+                Sala {{ sesion.sala?.numeroSala ?? 1 }} · {{ sesion.dia }} · {{ formatearHora(sesion.horaSesion) }}
+              </p>
+              <span class="etiqueta-tarifa" *ngIf="sesion.tarifaAplicada">
+                {{ sesion.tarifaAplicada }} ({{ precioUnitario | number: '1.2-2' }}€ / ud.)
+              </span>
+            </div>
+
+            <div class="bloque-cantidad">
+              <label for="input-cantidad" class="etiqueta-amarilla">
+                Entradas (máx. {{ maxEntradasComprables }}):
+              </label>
+
+              <div class="control-cantidad">
+                <button
+                  type="button"
+                  class="boton-contador"
+                  [disabled]="cantidad <= 1 || asientosDisponibles === 0"
+                  (click)="restarEntrada()"
+                  aria-label="Quitar una entrada">
+                  −
+                </button>
+
+                <input
+                  id="input-cantidad"
+                  type="number"
+                  class="input-cantidad"
+                  [(ngModel)]="cantidad"
+                  [min]="1"
+                  [max]="maxEntradasComprables"
+                  [disabled]="asientosDisponibles === 0"
+                  (change)="validarCantidadManual()" />
+
+                <button
+                  type="button"
+                  class="boton-contador"
+                  [disabled]="cantidad >= maxEntradasComprables || asientosDisponibles === 0"
+                  (click)="sumarEntrada()"
+                  aria-label="Añadir una entrada">
+                  +
+                </button>
+              </div>
+            </div>
+
+            <!-- 1. CLIENTE REGISTRADO -->
+            <div class="bloque-email" *ngIf="authService.esCliente()">
+              <span class="etiqueta-amarilla">Cuenta vinculada a la compra:</span>
+              <div class="caja-usuario-vinculado">
+                <ion-icon [icon]="checkmarkCircleOutline"></ion-icon>
+                <div>
+                  <strong>{{ authService.sesion()?.nombre }}</strong>
+                  <span>{{ authService.sesion()?.email }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. MODO TAQUILLA / ADMIN -->
+            <div class="bloque-email bloque-taquilla" *ngIf="authService.esTaquillaOAdmin()">
+              <div class="cabecera-taquilla-badge">
+                <ion-icon [icon]="ticketOutline"></ion-icon>
+                <span>Modo Taquilla</span>
+              </div>
+              <label for="email-taquilla" class="etiqueta-amarilla">
+                ¿A qué cuenta vincular la compra? (Correo obligatorio):
+              </label>
+              <input
+                id="email-taquilla"
+                type="email"
+                class="input-email"
+                placeholder="comprador@gmail.com"
+                [(ngModel)]="email"
+                [disabled]="asientosDisponibles === 0 || procesandoCompra" />
+              <p class="ayuda-taquilla">
+                Si el correo está registrado en CineTown, la entrada se asociará a su cuenta; si no, se emitirá igualmente a este correo.
+              </p>
+            </div>
+
+            <!-- 3. INVITADO SIN SESIÓN -->
+            <div class="bloque-email" *ngIf="!authService.estaAutenticado()">
+              <label for="email-compra" class="etiqueta-amarilla">
+                Correo electrónico para el ticket (sin registro):
+              </label>
+              <input
+                id="email-compra"
+                type="email"
+                class="input-email"
+                placeholder="tucorreo@ejemplo.com"
+                [(ngModel)]="email"
+                [disabled]="asientosDisponibles === 0 || procesandoCompra" />
+            </div>
+
+            <div class="datos-resumen">
+              <p class="linea-resumen">
+                <span class="etiqueta-amarilla">Entradas:</span>
+                <span>{{ cantidad }} {{ cantidad === 1 ? 'entrada' : 'entradas' }} (Acceso general)</span>
+              </p>
+
+              <p class="linea-resumen">
+                <span class="etiqueta-amarilla">Precio Total:</span>
+                <span class="precio-destacado">{{ precioTotal | number: '1.2-2' }}€</span>
+              </p>
+            </div>
+
+            <p class="error-compra-texto" *ngIf="errorCompra" role="alert">
+              {{ errorCompra }}
+            </p>
+
+            <button
+              type="button"
+              class="boton-amarillo boton-pago"
+              [disabled]="asientosDisponibles === 0 || cantidad < 1 || procesandoCompra"
+              (click)="confirmarCompra()">
+              {{
+                asientosDisponibles === 0
+                  ? 'Entradas agotadas'
+                  : procesandoCompra
+                    ? 'Procesando compra...'
+                    : authService.esTaquillaOAdmin()
+                      ? 'Emitir entrada en taquilla'
+                      : 'Comprar entrada'
+              }}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</ion-content>

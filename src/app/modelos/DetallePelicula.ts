@@ -12,3 +12,5 @@ export interface DetallePelicula {
   trailer: string;
   generos: Genero[];
 }
+
+export type CrearPelicula = Omit<DetallePelicula, 'id'>;

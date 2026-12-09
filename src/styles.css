@@ -40,6 +40,17 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--ion-font-family);
+}
+
 :focus-visible {
   outline: 3px solid var(--color-azul-neon);
   outline-offset: 3px;

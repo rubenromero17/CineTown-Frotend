@@ -1,0 +1,411 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a routerLink="/" class="enlace">Cartelera</a>
+        <a routerLink="/mis-compras" class="enlace activo" aria-current="page">
+          {{ authService.esTaquillaOAdmin() ? 'Todas las compras' : 'Mis compras' }}
+        </a>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/usuarios" class="enlace">Usuarios</a>
+      </nav>
+
+      <button type="button" class="boton-cuenta" (click)="irACuenta()">
+        <ion-icon [icon]="logOutOutline"></ion-icon>
+        <span>{{ authService.sesion()?.nombre }} · Salir</span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="fondo-pagina">
+  <div class="contenedor">
+    <div class="barra-superior">
+      <div>
+        <h1>{{ authService.esTaquillaOAdmin() ? 'Todas las Compras por Sesión' : 'Mis Compras' }}</h1>
+        <p class="subtitulo">
+          Cuenta: <strong>{{ authService.sesion()?.email }}</strong>
+          ({{ authService.sesion()?.rol }})
+        </p>
+      </div>
+      <button type="button" class="boton-secundario" (click)="cargarCompras()">
+        Actualizar
+      </button>
+    </div>
+
+    <div *ngIf="cargando()" class="caja-estado">
+      <ion-spinner name="crescent"></ion-spinner>
+      <p>{{ authService.esTaquillaOAdmin() ? 'Cargando sesiones y ventas...' : 'Cargando compras...' }}</p>
+    </div>
+
+    <div *ngIf="!cargando() && mensajeOk()" class="alerta-ok">
+      {{ mensajeOk() }}
+    </div>
+
+    <div *ngIf="!cargando() && mensajeError()" class="alerta-info">
+      {{ mensajeError() }}
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 1: CLIENTE (MIS COMPRAS ACTIVAS + PASADAS/CANCEL.)  -->
+    <!-- ========================================================= -->
+    <ng-container *ngIf="!cargando() && !authService.esTaquillaOAdmin() && comprasVisibles().length > 0">
+      <!-- SUBSECCIÓN 1: MIS COMPRAS ACTIVAS -->
+      <section class="seccion-compras-bloque" aria-labelledby="titulo-compras-activas">
+        <div class="cabecera-subseccion">
+          <h2 id="titulo-compras-activas" class="titulo-subseccion">
+            <ion-icon [icon]="ticketOutline"></ion-icon>
+            <span>Mis compras activas</span>
+          </h2>
+          <span class="contador-subseccion">{{ comprasActivas().length }}</span>
+        </div>
+
+        <div *ngIf="comprasActivas().length === 0" class="vacio-subseccion">
+          No tienes entradas activas pendientes de sesión en este momento.
+        </div>
+
+        <div *ngIf="comprasActivas().length > 0" class="lista-compras">
+          <article *ngFor="let compra of comprasActivas()" class="tarjeta-compra">
+            <div class="compra-poster">
+              <img
+                [src]="compra.portada"
+                [alt]="'Cartel de ' + compra.tituloPelicula"
+                (error)="onErrorImagen($event)" />
+            </div>
+
+            <div class="compra-centro">
+              <div class="compra-meta-superior">
+                <span class="codigo-compra">{{ compra.codigo }}</span>
+                <span class="estado-badge activa">ACTIVA · COMPRADA</span>
+              </div>
+
+              <h3 class="titulo-pelicula">{{ compra.tituloPelicula }}</h3>
+
+              <div class="etiquetas-detalle">
+                <span class="chip-dato">
+                  <ion-icon [icon]="calendarOutline"></ion-icon>
+                  <strong>{{ compra.dia }}</strong>
+                </span>
+                <span class="chip-dato">
+                  <ion-icon [icon]="timeOutline"></ion-icon>
+                  <strong>{{ formatearHora(compra.horaSesion) }}</strong>
+                </span>
+                <span class="chip-dato">
+                  <ion-icon [icon]="filmOutline"></ion-icon>
+                  Sala <strong>{{ compra.numeroSala }}</strong>
+                </span>
+                <span class="chip-dato">
+                  <ion-icon [icon]="ticketOutline"></ion-icon>
+                  <strong>{{ compra.cantidad }}</strong>
+                  {{ compra.cantidad === 1 ? 'entrada' : 'entradas' }}
+                  ({{ compra.precioUnitario | number: '1.2-2' }} €/ud)
+                </span>
+              </div>
+
+              <p class="fecha-compra">Comprada el {{ compra.fechaCompra }}</p>
+            </div>
+
+            <div class="compra-derecha">
+              <div class="bloque-total">
+                <span class="etiqueta-total">Total pagado</span>
+                <span class="importe-total">{{ compra.total | number: '1.2-2' }} €</span>
+              </div>
+
+              <button
+                type="button"
+                class="boton-cancelar"
+                [disabled]="cancelandoCodigo() === compra.codigo"
+                (click)="cancelarCompra(compra)">
+                {{ cancelandoCodigo() === compra.codigo ? 'Cancelando...' : 'Cancelar entradas' }}
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- SUBSECCIÓN 2: ENTRADAS PASADAS O CANCELADAS -->
+      <section class="seccion-compras-bloque" aria-labelledby="titulo-compras-historial">
+        <div class="cabecera-subseccion">
+          <h2 id="titulo-compras-historial" class="titulo-subseccion">
+            <ion-icon [icon]="timeOutline"></ion-icon>
+            <span>Entradas pasadas o canceladas</span>
+          </h2>
+          <span class="contador-subseccion">{{ comprasPasadasOCanceladas().length }}</span>
+        </div>
+
+        <div *ngIf="comprasPasadasOCanceladas().length === 0" class="vacio-subseccion">
+          Aún no tienes entradas pasadas ni canceladas.
+        </div>
+
+        <div *ngIf="comprasPasadasOCanceladas().length > 0" class="lista-compras">
+          <article
+            *ngFor="let compra of comprasPasadasOCanceladas()"
+            class="tarjeta-compra"
+            [class.tarjeta-cancelada]="compra.cancelada"
+            [class.tarjeta-asistida]="compra.asistida">
+
+            <div class="compra-poster">
+              <img
+                [src]="compra.portada"
+                [alt]="'Cartel de ' + compra.tituloPelicula"
+                (error)="onErrorImagen($event)" />
+            </div>
+
+            <div class="compra-centro">
+              <div class="compra-meta-superior">
+                <span class="codigo-compra">{{ compra.codigo }}</span>
+
+                <span *ngIf="compra.asistida" class="estado-badge asistida">
+                  ASISTIDA · SESIÓN FINALIZADA
+                </span>
+
+                <span *ngIf="compra.cancelada" class="estado-badge cancelada">
+                  CANCELADA
+                </span>
+              </div>
+
+              <h3 class="titulo-pelicula">{{ compra.tituloPelicula }}</h3>
+
+              <div class="etiquetas-detalle">
+                <span class="chip-dato">
+                  <ion-icon [icon]="calendarOutline"></ion-icon>
+                  <strong>{{ compra.dia }}</strong>
+                </span>
+                <span class="chip-dato">
+                  <ion-icon [icon]="timeOutline"></ion-icon>
+                  <strong>{{ formatearHora(compra.horaSesion) }}</strong>
+                </span>
+                <span class="chip-dato">
+                  <ion-icon [icon]="filmOutline"></ion-icon>
+                  Sala <strong>{{ compra.numeroSala }}</strong>
+                </span>
+                <span class="chip-dato">
+                  <ion-icon [icon]="ticketOutline"></ion-icon>
+                  <strong>{{ compra.cantidad }}</strong>
+                  {{ compra.cantidad === 1 ? 'entrada' : 'entradas' }}
+                  ({{ compra.precioUnitario | number: '1.2-2' }} €/ud)
+                </span>
+              </div>
+
+              <p *ngIf="compra.asistida" class="aviso-estado-historial asistida">
+                <ion-icon [icon]="checkmarkCircleOutline"></ion-icon>
+                <span>Has asistido a esta sesión. ¡Esperamos que hayas disfrutado la película!</span>
+              </p>
+
+              <p *ngIf="compra.cancelada" class="aviso-estado-historial cancelada">
+                <ion-icon [icon]="closeCircleOutline"></ion-icon>
+                <span>Esta compra fue cancelada y las entradas quedaron anuladas.</span>
+              </p>
+
+              <p class="fecha-compra">Comprada el {{ compra.fechaCompra }}</p>
+            </div>
+
+            <div class="compra-derecha">
+              <div class="bloque-total">
+                <span class="etiqueta-total">{{ compra.cancelada ? 'Importe anulado' : 'Total pagado' }}</span>
+                <span class="importe-total">{{ compra.total | number: '1.2-2' }} €</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </ng-container>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 2: TAQUILLA / ADMIN (TODAS LAS COMPRAS POR SESIÓN)  -->
+    <!-- ========================================================= -->
+    <ng-container *ngIf="!cargando() && authService.esTaquillaOAdmin() && gruposSesiones().length > 0">
+      <div class="resumen-kpi-taquilla">
+        <div class="kpi-caja">
+          <span class="kpi-etiqueta">Sesiones programadas</span>
+          <strong class="kpi-valor">{{ gruposSesiones().length }}</strong>
+        </div>
+        <div class="kpi-caja">
+          <span class="kpi-etiqueta">Total entradas vendidas</span>
+          <strong class="kpi-valor kpi-amarillo">{{ totalEntradasVendidasGlobal() }}</strong>
+        </div>
+        <div class="kpi-caja">
+          <span class="kpi-etiqueta">Recaudación total</span>
+          <strong class="kpi-valor kpi-verde">{{ totalRecaudadoGlobal() | number: '1.2-2' }} €</strong>
+        </div>
+      </div>
+
+      <div class="barra-filtros-taquilla">
+        <div class="buscador-taquilla">
+          <ion-icon [icon]="searchOutline"></ion-icon>
+          <input
+            type="text"
+            placeholder="Buscar por película, sala, correo o código..."
+            [ngModel]="filtroTexto()"
+            (ngModelChange)="filtroTexto.set($event)" />
+        </div>
+
+        <div class="botones-filtro-estado">
+          <button
+            type="button"
+            [class.activo]="filtroEstadoSesion() === 'todas'"
+            (click)="filtroEstadoSesion.set('todas')">
+            Todas
+          </button>
+          <button
+            type="button"
+            [class.activo]="filtroEstadoSesion() === 'con-ventas'"
+            (click)="filtroEstadoSesion.set('con-ventas')">
+            Con ventas
+          </button>
+          <button
+            type="button"
+            [class.activo]="filtroEstadoSesion() === 'sin-ventas'"
+            (click)="filtroEstadoSesion.set('sin-ventas')">
+            Sin ventas
+          </button>
+        </div>
+      </div>
+
+      <div class="lista-sesiones-taquilla">
+        <article
+          *ngFor="let grupo of sesionesFiltradas()"
+          class="tarjeta-sesion-grupo"
+          [class.expandida]="!grupo.expirada && estaExpandida(grupo.clave)"
+          [class.expirada]="grupo.expirada">
+
+          <div class="cabecera-sesion-grupo" (click)="toggleSesion(grupo)">
+            <div class="sesion-poster-mini">
+              <img
+                [src]="grupo.portada"
+                [alt]="'Cartel de ' + grupo.tituloPelicula"
+                (error)="onErrorImagen($event)" />
+            </div>
+
+            <div class="sesion-info-principal">
+              <div class="sesion-etiquetas-top">
+                <span class="badge-sala">Sala {{ grupo.numeroSala }}</span>
+                <span class="chip-sesion">
+                  <ion-icon [icon]="calendarOutline"></ion-icon>
+                  {{ grupo.dia }}
+                </span>
+                <span class="chip-sesion">
+                  <ion-icon [icon]="timeOutline"></ion-icon>
+                  {{ grupo.horaSesion }}
+                </span>
+                <span *ngIf="grupo.expirada" class="badge-sesion-expirada">
+                  Sesión expirada · Ya ha terminado
+                </span>
+              </div>
+
+              <h2 class="sesion-titulo-peli">{{ grupo.tituloPelicula }}</h2>
+
+              <div *ngIf="!grupo.expirada" class="sesion-metricas-linea">
+                <span class="metrica-item">
+                  <ion-icon [icon]="ticketOutline"></ion-icon>
+                  Entradas vendidas: <strong>{{ grupo.entradasVendidas }}</strong>
+                  <span *ngIf="grupo.capacidadSala"> / {{ grupo.capacidadSala }}</span>
+                </span>
+                <span class="metrica-item">
+                  <ion-icon [icon]="peopleOutline"></ion-icon>
+                  Operaciones: <strong>{{ grupo.comprasActivasCount }}</strong>
+                </span>
+                <span class="metrica-item">
+                  <ion-icon [icon]="cashOutline"></ion-icon>
+                  Recaudado: <strong>{{ grupo.totalRecaudado | number: '1.2-2' }} €</strong>
+                </span>
+              </div>
+
+              <p *ngIf="grupo.expirada" class="texto-sesion-acabada">
+                Esta sesión ya ha acabado y no permite consultar detalles ni realizar operaciones.
+              </p>
+            </div>
+
+            <div class="sesion-acciones-derecha">
+              <ng-container *ngIf="!grupo.expirada; else bloqueExpirado">
+                <button
+                  *ngIf="grupo.idSesion"
+                  type="button"
+                  class="boton-vender-sesion"
+                  (click)="irAVenderSesion(grupo, $event)">
+                  <ion-icon [icon]="addCircleOutline"></ion-icon>
+                  <span>Vender</span>
+                </button>
+
+                <button type="button" class="boton-ver-detalle">
+                  <span>{{ estaExpandida(grupo.clave) ? 'Ocultar' : 'Ver detalle' }}</span>
+                  <ion-icon [icon]="estaExpandida(grupo.clave) ? chevronUpOutline : chevronDownOutline"></ion-icon>
+                </button>
+              </ng-container>
+
+              <ng-template #bloqueExpirado>
+                <span class="pill-sesion-bloqueada">
+                  <ion-icon [icon]="lockClosedOutline"></ion-icon>
+                  <span>Finalizada</span>
+                </span>
+              </ng-template>
+            </div>
+          </div>
+
+          <div *ngIf="!grupo.expirada && estaExpandida(grupo.clave)" class="detalle-sesion-expandido">
+            <div *ngIf="grupo.compras.length === 0" class="vacio-sesion-detalle">
+              <p>Aún no se han comprado entradas para esta sesión.</p>
+            </div>
+
+            <div *ngIf="grupo.compras.length > 0" class="tabla-compradores-wrapper">
+              <table class="tabla-compradores">
+                <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Comprador (Correo)</th>
+                  <th>Tipo de cuenta</th>
+                  <th>Entradas</th>
+                  <th>Total</th>
+                  <th>Fecha compra</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr *ngFor="let c of grupo.compras" [class.fila-cancelada]="c.estado?.toLowerCase() === 'cancelada'">
+                  <td class="celda-codigo">{{ c.codigo }}</td>
+                  <td class="celda-email">{{ c.email }}</td>
+                  <td>
+                      <span *ngIf="c.idUsuario" class="badge-usuario-reg">
+                        Registrado (ID #{{ c.idUsuario }})
+                      </span>
+                    <span *ngIf="!c.idUsuario" class="badge-usuario-inv">
+                        Sin cuenta
+                      </span>
+                  </td>
+                  <td class="celda-entradas">
+                    <strong>{{ c.cantidad }}</strong> {{ c.cantidad === 1 ? 'entrada' : 'entradas' }}
+                  </td>
+                  <td class="celda-total">{{ c.total | number: '1.2-2' }} €</td>
+                  <td class="celda-fecha">{{ c.fechaCompra }}</td>
+                  <td>
+                      <span
+                        class="estado-badge"
+                        [class.cancelada]="c.estado?.toLowerCase() === 'cancelada'">
+                        {{ c.estado | uppercase }}
+                      </span>
+                  </td>
+                  <td>
+                    <button
+                      *ngIf="c.estado?.toLowerCase() === 'comprada'"
+                      type="button"
+                      class="boton-cancelar-tabla"
+                      [disabled]="cancelandoCodigo() === c.codigo"
+                      (click)="cancelarCompra(c, $event)">
+                      {{ cancelandoCodigo() === c.codigo ? '...' : 'Cancelar' }}
+                    </button>
+                  </td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>

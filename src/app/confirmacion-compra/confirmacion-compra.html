@@ -1,0 +1,210 @@
+<ion-header class="cabecera">
+  <ion-toolbar class="barra-navegacion">
+    <div class="contenedor-menu">
+      <a routerLink="/" class="logo-cine" aria-label="CineTown Inicio">
+        <span class="logo-siglas">CT</span>
+        <span class="logo-nombre">CineTown</span>
+      </a>
+
+      <nav class="enlaces-menu" aria-label="Navegación principal">
+        <a routerLink="/" class="enlace activo">Cartelera</a>
+        <a routerLink="/mis-compras" class="enlace">
+          {{ authService.esTaquillaOAdmin() ? 'Todas las compras' : 'Mis compras' }}
+        </a>
+        <a *ngIf="authService.esAdmin()" routerLink="/admin/usuarios" class="enlace">Usuarios</a>
+      </nav>
+
+      <button
+        type="button"
+        class="boton-cuenta"
+        (click)="irACuenta()"
+        aria-label="Acceder a mi cuenta">
+        <ion-icon [icon]="authService.estaAutenticado() ? logOutOutline : personCircleOutline"></ion-icon>
+        <span *ngIf="!authService.estaAutenticado()">Acceder</span>
+        <span *ngIf="authService.estaAutenticado()">
+          {{ authService.sesion()?.nombre }} · Salir
+        </span>
+      </button>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="contenido-pagina">
+  <main class="principal">
+    <!-- BANNER SUPERIOR -->
+    <section class="banner-cine" aria-label="Banner principal de CineTown">
+      <div class="banner-recorte">
+        <img
+          src="assets/img/bannerCine.jpg"
+          alt="Banner promocional de CineTown"
+          class="imagen-banner" />
+      </div>
+    </section>
+
+    <section class="zona-confirmacion">
+      <!-- CARGA -->
+      <div *ngIf="cargando" class="estado-caja" role="status">
+        <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
+        <p class="estado-texto">Generando tu ticket de entrada...</p>
+      </div>
+
+      <!-- ERROR -->
+      <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error" role="alert">
+        <ion-icon [icon]="alertCircleOutline" class="estado-icono"></ion-icon>
+        <p class="estado-texto">{{ errorCarga }}</p>
+        <button type="button" class="boton-amarillo boton-reintentar" (click)="volverACartelera()">
+          Volver a la cartelera
+        </button>
+      </div>
+
+      <!-- CONTENIDO: IZQUIERDA TICKET | DERECHA TU SELECCIÓN -->
+      <div *ngIf="!cargando && !errorCarga && compra" class="rejilla-confirmacion">
+        <div class="columna-ticket">
+          <div class="cabecera-confirmacion">
+            <h1 class="titulo-seccion">
+              {{ authService.esTaquillaOAdmin() ? 'Entrada emitida en taquilla:' : 'Confirmación de compra:' }}
+            </h1>
+            <span class="etiqueta-confirmada">
+              <ion-icon [icon]="checkmarkCircleOutline"></ion-icon>
+              Compra completada
+            </span>
+          </div>
+
+          <article class="ticket-entrada" aria-label="Ticket de reserva CineTown">
+            <div class="ticket-interior">
+              <div class="ticket-cuerpo-superior">
+                <div class="ticket-poster">
+                  <img
+                    [src]="portadaPelicula"
+                    [alt]="'Cartel de ' + compra.tituloPelicula"
+                    (error)="onErrorImagen($event)" />
+                </div>
+
+                <div class="ticket-datos">
+                  <div class="ticket-linea">
+                    <span class="ticket-etiqueta">
+                      <ion-icon [icon]="filmOutline"></ion-icon>
+                      Película:
+                    </span>
+                    <span class="ticket-valor">{{ compra.tituloPelicula }}</span>
+                  </div>
+
+                  <div class="ticket-fila-doble">
+                    <div class="ticket-linea">
+                      <span class="ticket-etiqueta">
+                        <ion-icon [icon]="timeOutline"></ion-icon>
+                        Sesión:
+                      </span>
+                      <span class="ticket-valor">{{ formatearHora(compra.horaSesion) }}</span>
+                    </div>
+
+                    <div class="ticket-linea">
+                      <span class="ticket-etiqueta">Día:</span>
+                      <span class="ticket-valor">{{ compra.dia }}</span>
+                    </div>
+                  </div>
+
+                  <div class="ticket-linea">
+                    <span class="ticket-etiqueta">Sala:</span>
+                    <span class="ticket-valor">Sala {{ compra.numeroSala }}</span>
+                  </div>
+
+                  <div class="ticket-linea">
+                    <span class="ticket-etiqueta">Entradas:</span>
+                    <span class="ticket-valor">
+                      {{ compra.cantidad }} {{ compra.cantidad === 1 ? 'entrada' : 'entradas' }} (Acceso general)
+                    </span>
+                  </div>
+                </div>
+
+                <!-- ICONO QR DECORATIVO -->
+                <div class="ticket-qr-bloque" aria-hidden="true">
+                  <svg viewBox="0 0 100 100" class="icono-qr">
+                    <rect width="100" height="100" fill="#ffffff" />
+                    <rect x="6" y="6" width="26" height="26" fill="none" stroke="#0f172a" stroke-width="5" />
+                    <rect x="13" y="13" width="12" height="12" fill="#0f172a" />
+                    <rect x="68" y="6" width="26" height="26" fill="none" stroke="#0f172a" stroke-width="5" />
+                    <rect x="75" y="13" width="12" height="12" fill="#0f172a" />
+                    <rect x="6" y="68" width="26" height="26" fill="none" stroke="#0f172a" stroke-width="5" />
+                    <rect x="13" y="75" width="12" height="12" fill="#0f172a" />
+                    <rect x="42" y="10" width="8" height="8" fill="#0f172a" />
+                    <rect x="54" y="18" width="8" height="14" fill="#0f172a" />
+                    <rect x="10" y="42" width="14" height="8" fill="#0f172a" />
+                    <rect x="34" y="38" width="12" height="12" fill="#0f172a" />
+                    <rect x="52" y="44" width="10" height="10" fill="#0f172a" />
+                    <rect x="70" y="42" width="22" height="8" fill="#0f172a" />
+                    <rect x="40" y="58" width="8" height="16" fill="#0f172a" />
+                    <rect x="56" y="62" width="16" height="8" fill="#0f172a" />
+                    <rect x="78" y="58" width="14" height="14" fill="#0f172a" />
+                    <rect x="42" y="82" width="18" height="10" fill="#0f172a" />
+                    <rect x="68" y="80" width="24" height="12" fill="#0f172a" />
+                  </svg>
+                  <span class="texto-qr">CÓDIGO QR</span>
+                </div>
+              </div>
+
+              <div class="ticket-pie">
+                <div class="ticket-codigos">
+                  <p class="codigo-reserva">
+                    Código de Reserva: <span>{{ compra.codigo }}</span>
+                  </p>
+                  <p class="total-pagado">
+                    Total Pagado: <strong>{{ compra.total | number: '1.2-2' }}€</strong>
+                  </p>
+                </div>
+
+                <button type="button" class="boton-descargar-ticket" (click)="descargarTicket()">
+                  <ion-icon [icon]="downloadOutline"></ion-icon>
+                  <span>Descargar ticket</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <aside class="columna-resumen" aria-label="Resumen de la compra">
+          <h2 class="titulo-resumen">Resumen de Venta:</h2>
+
+          <div class="tarjeta-resumen">
+            <div class="caja-poster-resumen">
+              <img
+                [src]="portadaPelicula"
+                [alt]="'Cartel de ' + compra.tituloPelicula"
+                (error)="onErrorImagen($event)" />
+            </div>
+
+            <div class="datos-resumen">
+              <p class="linea-resumen">
+                <span class="etiqueta-amarilla">Entradas:</span>
+                <span>{{ compra.cantidad }} {{ compra.cantidad === 1 ? 'entrada' : 'entradas' }}</span>
+              </p>
+
+              <p class="linea-resumen">
+                <span class="etiqueta-amarilla">Precio Total:</span>
+                <span>{{ compra.total | number: '1.2-2' }}€</span>
+              </p>
+            </div>
+
+            <div class="aviso-correo">
+              <ion-icon [icon]="mailOutline"></ion-icon>
+              <p>
+                Ticket con código <strong>{{ compra.codigo }}</strong> emitido para
+                <strong>{{ compra.email }}</strong>
+                <span *ngIf="authService.esTaquillaOAdmin()">
+                  ({{ compra.idUsuario ? 'usuario registrado #' + compra.idUsuario : 'comprador sin cuenta' }})
+                </span>.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="boton-amarillo boton-volver-cartelera"
+              (click)="volverACartelera()">
+              Volver a la cartelera
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+</ion-content>
