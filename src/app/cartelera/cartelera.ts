@@ -497,10 +497,6 @@ export class Cartelera implements OnInit {
     });
   }
 
-  // ==========================================================
-  // FUNCIONALIDADES EXCLUSIVAS ADMIN: SALAS Y SESIONES
-  // ==========================================================
-
   get peliculasPublicadas(): PeliculaCartelera[] {
     return this.peliculas.filter((p) => p.publicada);
   }
