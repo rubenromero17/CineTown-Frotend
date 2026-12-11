@@ -1,19 +1,23 @@
 import { SalaSesion } from './SalaSesion';
+import { SesionBase } from './SesionBase';
 
-export interface SesionPelicula {
-  idSesion: number;
-  precioBase: number;
-  precioAplicado: number;
-  dia: string;
-  horaSesion: string;
-  finSesion: string;
+export class SesionPelicula extends SesionBase {
+  override precioAplicado: number;
+  override finSesion: string;
   asientosDisponible: number;
-  pelicula?: {
-    id: number;
-    titulo: string;
-    portada?: string;
-  };
-  sala?: SalaSesion;
+
+  constructor(datos: Partial<SesionPelicula> = {}) {
+    super(datos);
+    this.precioAplicado = datos.precioAplicado ?? datos.precioBase ?? 0;
+    this.finSesion = datos.finSesion ?? '';
+    this.asientosDisponible = datos.asientosDisponible ?? 0;
+  }
+
+  override obtenerDescripcionTarifa(): string {
+    return this.tieneDescuento()
+      ? `Tarifa reducida (${this.precioAplicado.toFixed(2)} €)`
+      : `Tarifa general (${this.precioBase.toFixed(2)} €)`;
+  }
 }
 
 export interface CrearSesion {

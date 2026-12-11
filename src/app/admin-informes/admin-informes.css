@@ -9,8 +9,6 @@
   --color-texto-suave: #cbd5e1;
   --borde-suave: rgba(255, 255, 255, 0.14);
   --borde-amarillo: rgba(245, 197, 24, 0.35);
-  --color-verde: #22c55e;
-  --color-rojo: #ef4444;
 
   display: flex;
   flex-direction: column;
@@ -181,11 +179,6 @@
   border: none;
 }
 
-.boton-amarillo:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 .boton-secundario {
   background-color: var(--color-caja);
   color: var(--color-texto);
@@ -292,7 +285,7 @@
 
 .rejilla-kpis {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
 
@@ -504,12 +497,17 @@
 }
 
 @media (max-width: 960px) {
-  .rejilla-filtros,
-  .rejilla-kpis {
+  .rejilla-filtros {
     grid-template-columns: repeat(2, 1fr);
   }
 
   .rejilla-doble {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .rejilla-kpis {
     grid-template-columns: 1fr;
   }
 }
@@ -519,8 +517,7 @@
     padding: 1.25rem;
   }
 
-  .rejilla-filtros,
-  .rejilla-kpis {
+  .rejilla-filtros {
     grid-template-columns: 1fr;
   }
 }

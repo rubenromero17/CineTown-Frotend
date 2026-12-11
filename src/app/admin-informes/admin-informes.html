@@ -50,18 +50,9 @@
             <ion-icon [icon]="refreshOutline"></ion-icon>
             Actualizar
           </button>
-          <button
-            type="button"
-            class="boton-amarillo"
-            [disabled]="ventasFiltradas.length === 0"
-            (click)="exportarCsv()">
-            <ion-icon [icon]="downloadOutline"></ion-icon>
-            Exportar CSV
-          </button>
         </div>
       </div>
 
-      <!-- FILTROS -->
       <div class="panel-filtros">
         <div class="rangos-rapidos">
           <button
@@ -135,7 +126,6 @@
         </div>
       </div>
 
-      <!-- ESTADOS DE CARGA / ERROR -->
       <div *ngIf="cargando" class="estado-caja">
         <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
         <p>Calculando métricas y recaudación...</p>
@@ -150,7 +140,6 @@
       </div>
 
       <ng-container *ngIf="!cargando && !errorCarga">
-        <!-- TARJETAS KPI -->
         <div class="rejilla-kpis">
           <article class="tarjeta-kpi kpi-destacado">
             <div class="kpi-cabecera">
@@ -178,18 +167,8 @@
             <strong class="kpi-valor">{{ totalOperaciones }}</strong>
             <small class="kpi-pie">Compras completadas</small>
           </article>
-
-          <article class="tarjeta-kpi">
-            <div class="kpi-cabecera">
-              <span>Ticket Medio</span>
-              <ion-icon [icon]="trendingUpOutline"></ion-icon>
-            </div>
-            <strong class="kpi-valor">{{ ticketMedio | number: '1.2-2' }} €</strong>
-            <small class="kpi-pie">Gasto medio por compra</small>
-          </article>
         </div>
 
-        <!-- VACÍO TRAS FILTRAR -->
         <div *ngIf="ventasFiltradas.length === 0" class="estado-caja">
           <ion-icon [icon]="filmOutline" class="icono-estado"></ion-icon>
           <p>No hay ventas registradas con los filtros aplicados.</p>
@@ -199,7 +178,6 @@
         </div>
 
         <ng-container *ngIf="ventasFiltradas.length > 0">
-          <!-- REJILLA: RANKING POR PELÍCULA + RESUMEN DIARIO -->
           <div class="rejilla-doble">
             <section class="bloque-datos">
               <div class="cabecera-bloque">
@@ -258,7 +236,6 @@
             </section>
           </div>
 
-          <!-- HISTORIAL DETALLADO DE VENTAS -->
           <section class="bloque-datos">
             <div class="cabecera-bloque">
               <h2>

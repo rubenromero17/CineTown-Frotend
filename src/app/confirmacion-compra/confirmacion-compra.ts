@@ -17,7 +17,6 @@ import {
   filmOutline,
   timeOutline,
   mailOutline,
-  downloadOutline,
   checkmarkCircleOutline,
   logOutOutline,
 } from 'ionicons/icons';
@@ -47,7 +46,6 @@ export class ConfirmacionCompraComponent implements OnInit, OnDestroy {
   filmOutline = filmOutline;
   timeOutline = timeOutline;
   mailOutline = mailOutline;
-  downloadOutline = downloadOutline;
   checkmarkCircleOutline = checkmarkCircleOutline;
   logOutOutline = logOutOutline;
 
@@ -64,13 +62,13 @@ export class ConfirmacionCompraComponent implements OnInit, OnDestroy {
       filmOutline,
       timeOutline,
       mailOutline,
-      downloadOutline,
       checkmarkCircleOutline,
       logOutOutline,
     });
   }
 
   ngOnInit(): void {
+    // Evita ejecutar accesos a localStorage y peticiones cliente durante el renderizado SSR.
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -96,6 +94,7 @@ export class ConfirmacionCompraComponent implements OnInit, OnDestroy {
     this.cargando = true;
     this.errorCarga = '';
 
+    // Recupera la portada (no incluida en el DTO Compra) y una copia local como respaldo ante fallos de red.
     try {
       const ultima = localStorage.getItem('cinetown_ultima_compra');
       if (ultima) {
@@ -139,36 +138,6 @@ export class ConfirmacionCompraComponent implements OnInit, OnDestroy {
 
   formatearHora(hora?: string): string {
     return hora ? hora.slice(0, 5) : '--:--';
-  }
-
-  descargarTicket(): void {
-    if (!this.compra || !isPlatformBrowser(this.platformId)) {
-      return;
-    }
-
-    const contenido = [
-      '========================================',
-      '           CINETOWN - ENTRADA           ',
-      '========================================',
-      `Código de Reserva: ${this.compra.codigo}`,
-      `Película:          ${this.compra.tituloPelicula}`,
-      `Día:               ${this.compra.dia}`,
-      `Sesión:            ${this.formatearHora(this.compra.horaSesion)}`,
-      `Sala:              Sala ${this.compra.numeroSala}`,
-      `Entradas:          ${this.compra.cantidad} (Acceso general)`,
-      `Total Pagado:      ${Number(this.compra.total).toFixed(2)} €`,
-      `Correo:            ${this.compra.email}`,
-      '========================================',
-      'Presenta este código en el acceso a sala.',
-    ].join('\n');
-
-    const blob = new Blob([contenido], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = `Ticket-${this.compra.codigo}.txt`;
-    enlace.click();
-    URL.revokeObjectURL(url);
   }
 
   volverACartelera(): void {

@@ -31,7 +31,6 @@
 
 <ion-content class="contenido-pagina">
   <main class="principal">
-    <!-- BANNER SUPERIOR -->
     <section class="banner-cine" aria-label="Banner principal de CineTown">
       <div class="banner-recorte">
         <img
@@ -42,13 +41,11 @@
     </section>
 
     <section class="zona-confirmacion">
-      <!-- CARGA -->
       <div *ngIf="cargando" class="estado-caja" role="status">
         <ion-spinner name="crescent" class="spinner-amarillo"></ion-spinner>
         <p class="estado-texto">Generando tu ticket de entrada...</p>
       </div>
 
-      <!-- ERROR -->
       <div *ngIf="!cargando && errorCarga" class="estado-caja estado-error" role="alert">
         <ion-icon [icon]="alertCircleOutline" class="estado-icono"></ion-icon>
         <p class="estado-texto">{{ errorCarga }}</p>
@@ -57,7 +54,6 @@
         </button>
       </div>
 
-      <!-- CONTENIDO: IZQUIERDA TICKET | DERECHA TU SELECCIÓN -->
       <div *ngIf="!cargando && !errorCarga && compra" class="rejilla-confirmacion">
         <div class="columna-ticket">
           <div class="cabecera-confirmacion">
@@ -117,7 +113,6 @@
                   </div>
                 </div>
 
-                <!-- ICONO QR DECORATIVO -->
                 <div class="ticket-qr-bloque" aria-hidden="true">
                   <svg viewBox="0 0 100 100" class="icono-qr">
                     <rect width="100" height="100" fill="#ffffff" />
@@ -152,11 +147,6 @@
                     Total Pagado: <strong>{{ compra.total | number: '1.2-2' }}€</strong>
                   </p>
                 </div>
-
-                <button type="button" class="boton-descargar-ticket" (click)="descargarTicket()">
-                  <ion-icon [icon]="downloadOutline"></ion-icon>
-                  <span>Descargar ticket</span>
-                </button>
               </div>
             </div>
           </article>

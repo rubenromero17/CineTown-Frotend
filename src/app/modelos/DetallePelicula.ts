@@ -1,16 +1,32 @@
-import { Genero } from './Generos';
+import { PeliculaBase } from './PeliculaBase';
 
-export interface DetallePelicula {
-  id: number;
-  titulo: string;
+export class DetallePelicula extends PeliculaBase {
   sinopsis: string;
-  duracion: number;
   anio: number;
-  clasificacionEdad: string;
-  publicada: boolean;
-  portada: string;
   trailer: string;
-  generos: Genero[];
+
+  constructor(datos: Partial<DetallePelicula> = {}) {
+    super(datos);
+    this.sinopsis = datos.sinopsis ?? '';
+    this.anio = datos.anio ?? new Date().getFullYear();
+    this.trailer = datos.trailer ?? '';
+  }
+
+  override obtenerResumenFicha(): string {
+    const estado = this.publicada ? 'En cartelera' : 'Próximamente';
+    return `${this.anio} · ${this.duracion} min · ${this.formatearGeneros()} · ${estado}`;
+  }
 }
 
-export type CrearPelicula = Omit<DetallePelicula, 'id'>;
+export type CrearPelicula = Pick<
+  DetallePelicula,
+  | 'titulo'
+  | 'sinopsis'
+  | 'duracion'
+  | 'anio'
+  | 'clasificacionEdad'
+  | 'publicada'
+  | 'portada'
+  | 'trailer'
+  | 'generos'
+>;

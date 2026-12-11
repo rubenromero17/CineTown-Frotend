@@ -1,10 +1,4 @@
-import {
-  Component,
-  OnInit,
-  inject,
-  ChangeDetectorRef,
-  PLATFORM_ID,
-} from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -31,6 +25,7 @@ import {
 import { PeliculaService } from '../servicios/pelicula-service';
 import { SesionService } from '../servicios/sesion-service';
 import { AuthService } from '../servicios/auth.service';
+import { PeliculaBase } from '../modelos/PeliculaBase';
 import { PeliculaCartelera } from '../modelos/PeliculaCartelera';
 import { CrearPelicula } from '../modelos/DetallePelicula';
 import { Genero } from '../modelos/Generos';
@@ -162,16 +157,24 @@ export class Cartelera implements OnInit {
 
     this.peliculaService.obtenerCartelera().subscribe({
       next: (datos) => {
-        this.peliculas = datos ?? [];
+        this.peliculas = (datos ?? []).map((p) => new PeliculaCartelera(p));
+
+        if (this.peliculas.length > 0) {
+          // Uso polimórfico sobre la clase base PeliculaBase -> PeliculaCartelera
+          const fichaCartelera: PeliculaBase = this.peliculas[0];
+          console.log(
+            '[Polimorfismo PeliculaBase -> PeliculaCartelera]:',
+            fichaCartelera.obtenerResumenFicha(),
+          );
+        }
+
         this.reiniciarCarrusel();
         this.cargando = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
         this.errorCarga =
-          err?.error?.mensaje ||
-          err?.error?.message ||
-          'No se ha podido cargar la cartelera.';
+          err?.error?.mensaje || err?.error?.message || 'No se ha podido cargar la cartelera.';
         this.cargando = false;
         this.cdr.detectChanges();
       },
@@ -296,10 +299,7 @@ export class Cartelera implements OnInit {
   }
 
   formatearGeneros(pelicula: PeliculaCartelera): string {
-    if (!pelicula.generos || pelicula.generos.length === 0) {
-      return 'Sin género';
-    }
-    return pelicula.generos.map((g) => g.nombre).join(', ');
+    return pelicula.formatearGeneros();
   }
 
   verDetalle(id: number): void {
@@ -359,9 +359,7 @@ export class Cartelera implements OnInit {
       next: (detalle) => {
         const { id: _ignorado, ...resto } = detalle;
         this.formPelicula = { ...resto };
-        this.generosSeleccionadosIds = new Set(
-          (detalle.generos ?? []).map((g) => g.id),
-        );
+        this.generosSeleccionadosIds = new Set((detalle.generos ?? []).map((g) => g.id));
         this.cargandoDetalleEdicion = false;
         this.cdr.detectChanges();
       },
@@ -519,7 +517,7 @@ export class Cartelera implements OnInit {
     const idPeliculaInicial =
       peliculaPreseleccionada && peliculaPreseleccionada.publicada
         ? peliculaPreseleccionada.id
-        : candidatas[0]?.id ?? 0;
+        : (candidatas[0]?.id ?? 0);
 
     this.formSesion = {
       idPelicula: idPeliculaInicial,
@@ -545,7 +543,7 @@ export class Cartelera implements OnInit {
     this.cargandoSesionesModal = true;
     this.sesionService.obtenerSesionesPorFecha(this.formSesion.dia).subscribe({
       next: (lista) => {
-        this.sesionesDiaModal = lista ?? [];
+        this.sesionesDiaModal = (lista ?? []).map((s) => new SesionPelicula(s));
         this.cargandoSesionesModal = false;
         this.cdr.detectChanges();
       },

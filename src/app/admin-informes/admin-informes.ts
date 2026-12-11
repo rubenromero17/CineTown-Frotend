@@ -1,10 +1,4 @@
-import {
-  Component,
-  OnInit,
-  inject,
-  ChangeDetectorRef,
-  PLATFORM_ID,
-} from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef, PLATFORM_ID } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -17,8 +11,6 @@ import {
   cashOutline,
   ticketOutline,
   receiptOutline,
-  trendingUpOutline,
-  downloadOutline,
   refreshOutline,
   alertCircleOutline,
   filmOutline,
@@ -31,7 +23,6 @@ import { InformeService, VentaRegistroInforme } from '../servicios/informe-servi
 
 export interface ResumenPeliculaInforme {
   titulo: string;
-  compras: number;
   entradas: number;
   recaudacion: number;
   porcentaje: number;
@@ -73,8 +64,6 @@ export class AdminInformes implements OnInit {
   cashOutline = cashOutline;
   ticketOutline = ticketOutline;
   receiptOutline = receiptOutline;
-  trendingUpOutline = trendingUpOutline;
-  downloadOutline = downloadOutline;
   refreshOutline = refreshOutline;
   alertCircleOutline = alertCircleOutline;
   filmOutline = filmOutline;
@@ -101,8 +90,6 @@ export class AdminInformes implements OnInit {
       cashOutline,
       ticketOutline,
       receiptOutline,
-      trendingUpOutline,
-      downloadOutline,
       refreshOutline,
       alertCircleOutline,
       filmOutline,
@@ -113,6 +100,7 @@ export class AdminInformes implements OnInit {
   }
 
   ngOnInit(): void {
+    // Evita validar sesión de localStorage o lanzar peticiones protegidas durante el renderizado SSR.
     if (!isPlatformBrowser(this.platformId)) {
       return;
     }
@@ -238,20 +226,14 @@ export class AdminInformes implements OnInit {
     return this.ventasFiltradas.length;
   }
 
-  get ticketMedio(): number {
-    return this.totalOperaciones > 0 ? this.totalRecaudacion / this.totalOperaciones : 0;
-  }
-
   get resumenPorPelicula(): ResumenPeliculaInforme[] {
-    const mapa = new Map<string, { compras: number; entradas: number; recaudacion: number }>();
+    const mapa = new Map<string, { entradas: number; recaudacion: number }>();
 
     for (const v of this.ventasFiltradas) {
       const actual = mapa.get(v.peliculaTitulo) ?? {
-        compras: 0,
         entradas: 0,
         recaudacion: 0,
       };
-      actual.compras += 1;
       actual.entradas += v.cantidadEntradas;
       actual.recaudacion += v.total;
       mapa.set(v.peliculaTitulo, actual);
@@ -263,7 +245,6 @@ export class AdminInformes implements OnInit {
     mapa.forEach((datos, titulo) => {
       resultado.push({
         titulo,
-        compras: datos.compras,
         entradas: datos.entradas,
         recaudacion: datos.recaudacion,
         porcentaje: totalGlobal > 0 ? (datos.recaudacion / totalGlobal) * 100 : 0,
@@ -295,49 +276,6 @@ export class AdminInformes implements OnInit {
     });
 
     return lista.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  }
-
-  exportarCsv(): void {
-    if (!isPlatformBrowser(this.platformId) || this.ventasFiltradas.length === 0) {
-      return;
-    }
-
-    const cabecera = [
-      'ID Compra',
-      'Fecha',
-      'Hora',
-      'Cliente',
-      'Email',
-      'Pelicula',
-      'Sala',
-      'Sesion',
-      'Entradas',
-      'Total EUR',
-    ];
-
-    const filas = this.ventasFiltradas.map((v) => [
-      v.idCompra,
-      v.fecha,
-      v.horaCompra,
-      `"${v.clienteNombre.replace(/"/g, '""')}"`,
-      `"${v.clienteEmail.replace(/"/g, '""')}"`,
-      `"${v.peliculaTitulo.replace(/"/g, '""')}"`,
-      v.salaNumero,
-      `${v.sesionFecha} ${v.sesionHora}`.trim(),
-      v.cantidadEntradas,
-      v.total.toFixed(2),
-    ]);
-
-    const contenido =
-      '\uFEFF' + [cabecera.join(';'), ...filas.map((f) => f.join(';'))].join('\n');
-    const blob = new Blob([contenido], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-
-    const enlace = document.createElement('a');
-    enlace.href = url;
-    enlace.download = `informe-cinetown-${this.formatearFechaIso(new Date())}.csv`;
-    enlace.click();
-    URL.revokeObjectURL(url);
   }
 
   irACuenta(): void {

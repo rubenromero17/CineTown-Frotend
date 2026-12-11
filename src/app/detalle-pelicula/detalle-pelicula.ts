@@ -23,7 +23,9 @@ import {
 } from 'ionicons/icons';
 import { PeliculaService } from '../servicios/pelicula-service';
 import { SesionService } from '../servicios/sesion-service';
+import { PeliculaBase } from '../modelos/PeliculaBase';
 import { DetallePelicula } from '../modelos/DetallePelicula';
+import { SesionBase } from '../modelos/SesionBase';
 import { SesionPelicula } from '../modelos/SesionPelicula';
 import { AuthService } from '../servicios/auth.service';
 
@@ -133,13 +135,17 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
 
     this.peliculaService.detallePelicula(id).subscribe({
       next: (datos) => {
-        this.pelicula = datos;
-        this.urlTrailerSeguro = this.construirUrlEmbed(datos.trailer);
-        this.guardarUltimaPeliculaVista(datos);
+        // Uso polimórfico sobre la clase base PeliculaBase -> DetallePelicula
+        const ficha: PeliculaBase = new DetallePelicula(datos);
+        console.log('[Polimorfismo PeliculaBase -> DetallePelicula]:', ficha.obtenerResumenFicha());
+
+        this.pelicula = ficha as DetallePelicula;
+        this.urlTrailerSeguro = this.construirUrlEmbed(this.pelicula.trailer);
+        this.guardarUltimaPeliculaVista(this.pelicula);
         this.cargando = false;
         this.cdr.detectChanges();
 
-        if (datos.publicada) {
+        if (this.pelicula.publicada) {
           this.cargarSesiones(id);
         }
       },
@@ -165,12 +171,22 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
         const horaActual = `${String(ahora.getHours()).padStart(2, '0')}:${String(ahora.getMinutes()).padStart(2, '0')}`;
 
         this.sesiones = [...lista]
+          .map((s) => new SesionPelicula(s))
           .filter((s) => {
             if (s.dia < hoyIso) return false;
             if (s.dia === hoyIso && this.formatearHora(s.horaSesion) < horaActual) return false;
             return true;
           })
           .sort((a, b) => `${a.dia} ${a.horaSesion}`.localeCompare(`${b.dia} ${b.horaSesion}`));
+
+        if (this.sesiones.length > 0) {
+          // Uso polimórfico sobre la clase base SesionBase -> SesionPelicula
+          const sesionActual: SesionBase = this.sesiones[0];
+          console.log(
+            '[Polimorfismo SesionBase -> SesionPelicula]:',
+            sesionActual.obtenerDescripcionTarifa(),
+          );
+        }
 
         this.fechasDisponibles = Array.from(new Set(this.sesiones.map((s) => s.dia))).sort();
 
@@ -334,10 +350,7 @@ export class DetallePeliculaComponent implements OnInit, OnDestroy {
   }
 
   formatearGeneros(pelicula: DetallePelicula): string {
-    if (!pelicula.generos || pelicula.generos.length === 0) {
-      return 'Sin género';
-    }
-    return pelicula.generos.map((g) => g.nombre).join(', ');
+    return pelicula.formatearGeneros();
   }
 
   formatearHora(hora: string): string {
